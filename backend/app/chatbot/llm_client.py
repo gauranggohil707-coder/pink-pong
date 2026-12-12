@@ -79,7 +79,7 @@ class GeminiLLMClient:
     ) -> None:
         self.api_key = (api_key if api_key is not None else settings.GEMINI_API_KEY).strip()
         raw_model = (model or settings.CHAT_MODEL).strip()
-        self.model = raw_model if raw_model.startswith("gemini-") else "gemini-2.5-flash"
+        self.model = raw_model if raw_model.startswith("gemini-") else "gemini-3.5-flash-lite"
         self.max_tokens = max_tokens or settings.CHAT_MAX_TOKENS
         self.timeout_seconds = timeout_seconds or settings.CHAT_TIMEOUT_SECONDS
 

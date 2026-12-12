@@ -76,10 +76,10 @@ def save_gemini_key(
 ) -> SettingsStatusResponse:
     """Validate a Google Gemini API key and persist it server-side in backend/.env."""
     cleaned_key = payload.api_key.strip()
-    if not cleaned_key.startswith("AIza") or len(cleaned_key) < 25:
+    if len(cleaned_key) < 20:
         raise HTTPException(
             status_code=422,
-            detail="Please enter a valid Google Gemini API key starting with AIza.",
+            detail="Please enter a valid Google Gemini API key.",
         )
 
     try:
@@ -108,7 +108,7 @@ def save_gemini_key(
 
     active_model = settings.CHAT_MODEL.strip()
     if not active_model.startswith("gemini-"):
-        active_model = "gemini-2.5-flash"
+        active_model = "gemini-3.5-flash-lite"
 
     env_path = BASE_DIR / ".env"
     _upsert_env_var(env_path, "GEMINI_API_KEY", cleaned_key)

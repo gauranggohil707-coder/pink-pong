@@ -154,7 +154,7 @@ Cash-Flow Agent AI CFO is a floating financial assistant visible when signed in.
 ### Chatbot Environment Variables (`backend/.env`)
 - `GEMINI_API_KEY` — your Google Gemini API key from Google AI Studio (kept strictly server-side; deterministic keyword fallback runs when omitted)
 - `CHAT_LLM_PROVIDER` — `gemini` (default; set `anthropic` if using Claude)
-- `CHAT_MODEL` — `gemini-2.5-flash` (default)
+- `CHAT_MODEL` — `gemini-3.5-flash-lite` (default)
 - `ANTHROPIC_API_KEY` — optional fallback key when `CHAT_LLM_PROVIDER=anthropic`
 - `CHAT_MAX_TOKENS` — `1024`
 - `CHAT_TIMEOUT_SECONDS` — `25`

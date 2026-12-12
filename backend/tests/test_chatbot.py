@@ -444,7 +444,7 @@ def test_gemini_llm_client_tool_calling_and_settings_validation(
         )
 
     monkeypatch.setattr("app.chatbot.llm_client.httpx.post", fake_post)
-    gem_client = GeminiLLMClient(api_key="AIzaMockGeminiKey1234567890123", model="gemini-2.5-flash")
+    gem_client = GeminiLLMClient(api_key="AIzaMockGeminiKey1234567890123", model="gemini-3.5-flash-lite")
     resp = run_chat_turn(
         db=db_session,
         owner_id=test_owner.id,
@@ -456,15 +456,15 @@ def test_gemini_llm_client_tool_calling_and_settings_validation(
     assert "1,70,000" in resp.answer
     assert "get_cash_position" in resp.data_sources
     assert len(captured_payloads) == 2
-    assert "gemini-2.5-flash:generateContent" in captured_payloads[0]["url"]
+    assert "gemini-3.5-flash-lite:generateContent" in captured_payloads[0]["url"]
     assert captured_payloads[0]["headers"]["x-goog-api-key"] == "AIzaMockGeminiKey1234567890123"
     # Second request echoes thoughtSignature & functionResponse back to Gemini
     second_contents = captured_payloads[1]["json"]["contents"]
     assert second_contents[1]["parts"][0]["thoughtSignature"] == "sig-123"
     assert second_contents[2]["parts"][0]["functionResponse"]["name"] == "get_cash_position"
 
-    # Settings endpoints reject invalid Gemini prefix before making network call
-    bad_key_resp = client.post("/api/settings/gemini-key", json={"api_key": "sk-wrong-123456789012345"})
+    # Settings endpoints reject too-short Gemini keys before making network call
+    bad_key_resp = client.post("/api/settings/gemini-key", json={"api_key": "short-key-123"})
     assert bad_key_resp.status_code == 422
     status_resp = client.get("/api/settings/status")
     assert status_resp.status_code == 200

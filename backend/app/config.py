@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = Field(default="")
     ANTHROPIC_API_KEY: str = Field(default="")
     CHAT_LLM_PROVIDER: str = Field(default="gemini")
-    CHAT_MODEL: str = Field(default="gemini-2.5-flash")
+    CHAT_MODEL: str = Field(default="gemini-3.5-flash-lite")
     CHAT_MAX_TOKENS: int = Field(default=1024)
     CHAT_TIMEOUT_SECONDS: int = Field(default=25)
 

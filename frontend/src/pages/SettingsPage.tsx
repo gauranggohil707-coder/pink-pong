@@ -26,8 +26,8 @@ export function SettingsPage() {
     setErrorMsg(null);
     setSavedMsg(null);
     const trimmed = apiKey.trim();
-    if (!trimmed.startsWith("AIza") || trimmed.length < 25) {
-      setErrorMsg("Please enter a valid Google Gemini API key starting with AIza.");
+    if (trimmed.length < 20) {
+      setErrorMsg("Please enter a valid Google AI Studio (Gemini) API key.");
       return;
     }
 
@@ -115,7 +115,7 @@ export function SettingsPage() {
 
         <p className="mt-2 text-sm text-slate-600">
           Paste your Google AI Studio (Gemini) API key so Cash-Flow Agent AI CFO can answer any
-          custom question using <code className="text-xs">gemini-2.5-flash</code> grounded in your
+          custom question using <code className="text-xs">gemini-3.5-flash-lite</code> grounded in your
           deterministic backend tools. Your key is stored strictly on the backend in{" "}
           <code className="text-xs">backend/.env</code> and never sent back to the browser.
         </p>
@@ -155,7 +155,7 @@ export function SettingsPage() {
                   type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="AIzaSy..."
+                  placeholder="Paste your Google AI Studio API key..."
                   className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-600/20"
                 />
               </div>
