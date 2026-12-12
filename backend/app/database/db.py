@@ -1,7 +1,7 @@
-"""SQLAlchemy 2.x database engine, session factory, and FastAPI dependency."""
+"""SQLAlchemy 2.x database engine, session factory, schema helper, and FastAPI dependency."""
 
 from collections.abc import Generator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import settings
@@ -18,6 +18,22 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expi
 
 class Base(DeclarativeBase):
     """Declarative base for ORM models."""
+
+
+def ensure_schema_migrated(target_engine=engine) -> None:
+    """Create missing tables and upgrade legacy un-scoped SQLite financial tables cleanly."""
+    inspector = inspect(target_engine)
+    existing_tables = set(inspector.get_table_names())
+
+    if "invoices" in existing_tables:
+        inv_cols = {col["name"] for col in inspector.get_columns("invoices")}
+        if "owner_id" not in inv_cols:
+            with target_engine.begin() as conn:
+                for tbl in ("predictions", "invoices", "transactions", "forecast_points", "alerts"):
+                    if tbl in existing_tables:
+                        conn.execute(text(f"DROP TABLE IF EXISTS {tbl}"))
+
+    Base.metadata.create_all(bind=target_engine)
 
 
 def get_db() -> Generator[Session, None, None]:

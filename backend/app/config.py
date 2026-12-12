@@ -22,6 +22,18 @@ class Settings(BaseSettings):
         default=f"sqlite:///{DEFAULT_DB_PATH.as_posix()}"
     )
     USE_REAL_MODEL: bool = Field(default=True)
+
+    # Auth & Security
+    JWT_SECRET: str = Field(
+        default="dev-pink-pong-local-jwt-secret-change-in-production-32b"
+    )
+    ACCESS_TOKEN_MINUTES: int = Field(default=15)
+    REFRESH_TOKEN_DAYS: int = Field(default=7)
+    RESET_TOKEN_MINUTES: int = Field(default=30)
+    COOKIE_SECURE: bool = Field(default=False)
+    FRONTEND_ORIGIN: str = Field(default="http://localhost:5173")
+    LOGIN_MAX_FAILURES: int = Field(default=5)
+    LOGIN_LOCKOUT_MINUTES: int = Field(default=15)
     CORS_ORIGINS: list[str] = Field(
         default=[
             "http://localhost:5173",
@@ -30,6 +42,19 @@ class Settings(BaseSettings):
             "http://127.0.0.1:5174",
         ]
     )
+
+    # AI CFO Chatbot (Phase B)
+    ANTHROPIC_API_KEY: str = Field(default="")
+    CHAT_LLM_PROVIDER: str = Field(default="anthropic")
+    CHAT_MODEL: str = Field(default="claude-sonnet-5-5")
+    CHAT_MAX_TOKENS: int = Field(default=1024)
+    CHAT_TIMEOUT_SECONDS: int = Field(default=25)
+
+    def allowed_cors_origins(self) -> list[str]:
+        origins = list(self.CORS_ORIGINS)
+        if self.FRONTEND_ORIGIN and self.FRONTEND_ORIGIN not in origins:
+            origins.append(self.FRONTEND_ORIGIN)
+        return [o for o in origins if o != "*"]
 
 
 settings = Settings()

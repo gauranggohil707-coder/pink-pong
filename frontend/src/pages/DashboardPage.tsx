@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Loader2,
   Upload,
 } from "lucide-react";
 import { EmptyState } from "../components/common/EmptyState";
@@ -18,12 +19,15 @@ import {
 } from "../components/dashboard/HorizonToggle";
 import { KpiCard } from "../components/dashboard/KpiCard";
 import { RiskTable } from "../components/dashboard/RiskTable";
-import { getForecast, getInvoiceRisk } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
+import { getForecast, getInvoiceRisk, loadSampleData } from "../lib/api";
 import { ApiError, getFriendlyErrorMessage } from "../lib/errors";
 import { formatDate, formatINR } from "../lib/format";
 
 export function DashboardPage() {
   const [horizon, setHorizon] = useState<HorizonDays>(30);
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const forecastQuery = useQuery({
     queryKey: ["forecast", horizon],
@@ -35,6 +39,13 @@ export function DashboardPage() {
     queryKey: ["invoices-risk"],
     queryFn: () => getInvoiceRisk(10000),
     retry: 1,
+  });
+
+  const seedMutation = useMutation({
+    mutationFn: () => loadSampleData(),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries();
+    },
   });
 
   const is404 =
@@ -51,17 +62,43 @@ export function DashboardPage() {
             Cash flow overview
           </h1>
         </div>
+        {seedMutation.error && (
+          <ErrorBanner message={getFriendlyErrorMessage(seedMutation.error)} />
+        )}
         <EmptyState
           icon={<Upload className="h-5 w-5" aria-hidden="true" />}
           title="No data yet"
-          description="No data yet. Upload your files to get started."
+          description={
+            user?.role === "viewer"
+              ? "No business data has been uploaded yet. Ask a business owner to upload CSV files."
+              : "No data yet. Upload your files or load the sample business dataset to get started."
+          }
           action={
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2"
-            >
-              Upload your CSV files
-            </Link>
+            user?.role !== "viewer" ? (
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2"
+                >
+                  Upload your CSV files
+                </Link>
+                <button
+                  type="button"
+                  disabled={seedMutation.isPending}
+                  onClick={() => seedMutation.mutate()}
+                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2 disabled:opacity-60"
+                >
+                  {seedMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span>Loading sample…</span>
+                    </>
+                  ) : (
+                    <span>Load sample business data</span>
+                  )}
+                </button>
+              </div>
+            ) : undefined
           }
         />
       </div>
@@ -103,13 +140,15 @@ export function DashboardPage() {
 
         <div className="flex flex-wrap items-center gap-3 sm:justify-end">
           <HorizonToggle value={horizon} onChange={setHorizon} />
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2"
-          >
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            <span>Upload new data</span>
-          </Link>
+          {user?.role === "owner" && (
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2"
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              <span>Upload new data</span>
+            </Link>
+          )}
         </div>
       </div>
 

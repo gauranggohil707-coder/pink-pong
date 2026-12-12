@@ -5,12 +5,17 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth import models as auth_models  # noqa: F401
+from app.auth.models import User
+from app.auth.router import router as auth_router
+from app.auth.security import hash_password, utc_now_iso
 from app.config import settings
 from app.database import models  # noqa: F401 - ensures ORM tables register on Base.metadata
 from app.database import repository
-from app.database.db import Base, SessionLocal, engine
+from app.database.db import SessionLocal, engine, ensure_schema_migrated
 from app.routes import alerts, forecast, health, invoices, upload
 from app.services import prediction_service
 
@@ -18,18 +23,43 @@ from app.services import prediction_service
 logger = logging.getLogger(__name__)
 
 
-def seed_database_if_empty(db: Session) -> None:
+def ensure_demo_owner(db: Session) -> User:
+    """Ensure a demo owner account exists for initial seeded workspace data."""
+    first_user = db.execute(select(User).order_by(User.id.asc()).limit(1)).scalar_one_or_none()
+    if first_user is not None:
+        return first_user
+
+    demo_user = User(
+        email="demo@pinkpong.in",
+        full_name="Aarav Mehta",
+        business_name="Pink Pong Demo SME",
+        role="owner",
+        hashed_password=hash_password("PinkPongDemo#2026"),
+        failed_attempts=0,
+        locked_until=None,
+        created_at=utc_now_iso(),
+    )
+    db.add(demo_user)
+    db.commit()
+    db.refresh(demo_user)
+    return demo_user
+
+
+def seed_database_if_empty(db: Session, owner_id: int | None = None) -> None:
     """Populate database with the real dataset and LightGBM predictions when empty."""
-    if repository.has_data(db):
+    if owner_id is None:
+        owner_id = ensure_demo_owner(db).id
+
+    if repository.has_data(db, owner_id=owner_id):
         return
 
     invoices_df, transactions_df, scheduled_inflows = prediction_service.load_seed_data()
 
-    repository.save_invoices(db, invoices_df)
-    repository.save_transactions(db, transactions_df)
+    repository.save_invoices(db, invoices_df, owner_id=owner_id)
+    repository.save_transactions(db, transactions_df, owner_id=owner_id)
 
     predictions = prediction_service.predict_invoices(invoices_df)
-    repository.replace_predictions(db, predictions)
+    repository.replace_predictions(db, predictions, owner_id=owner_id)
 
     forecast_data = prediction_service.forecast_cashflow(
         transactions_df,
@@ -37,16 +67,17 @@ def seed_database_if_empty(db: Session) -> None:
         scheduled_inflows=scheduled_inflows,
         currency="INR",
     )
-    repository.replace_forecast(db, forecast_data)
+    repository.replace_forecast(db, forecast_data, owner_id=owner_id)
     logger.info(
-        "Seeded database with %d real invoices and 90-day ML-backed forecast.",
+        "Seeded database with %d real invoices and 90-day ML-backed forecast for owner_id=%s.",
         len(invoices_df),
+        owner_id,
     )
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    ensure_schema_migrated(engine)
     db = SessionLocal()
     try:
         seed_database_if_empty(db)
@@ -65,7 +96,7 @@ def create_app() -> FastAPI:
 
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.CORS_ORIGINS,
+        allow_origins=settings.allowed_cors_origins(),
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -80,6 +111,7 @@ def create_app() -> FastAPI:
         )
 
     application.include_router(health.router)
+    application.include_router(auth_router)
     application.include_router(upload.router)
     application.include_router(forecast.router)
     application.include_router(invoices.router)

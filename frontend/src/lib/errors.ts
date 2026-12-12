@@ -31,8 +31,17 @@ export function getFriendlyErrorMessage(error: unknown): string {
     if (error.isNetworkError || error.status === 0) {
       return "Can't reach the server. Check that the backend is running.";
     }
+    if (error.status === 401) {
+      return error.body?.detail || "Please sign in to continue.";
+    }
+    if (error.status === 403) {
+      return error.body?.detail || "You do not have permission for this action.";
+    }
     if (error.status === 404) {
       return "No data yet. Upload your files to get started.";
+    }
+    if (error.status === 400 || error.status === 409 || error.status === 429) {
+      return error.body?.detail || "Unable to complete request. Please try again.";
     }
     if (error.status === 422) {
       if (error.body?.errors && error.body.errors.length > 0) {
@@ -41,7 +50,7 @@ export function getFriendlyErrorMessage(error: unknown): string {
       if (error.body?.detail) {
         return error.body.detail;
       }
-      return "Please check your files and try again.";
+      return "Please check your inputs and try again.";
     }
     if (error.status >= 500) {
       return "Something went wrong. Please try again.";

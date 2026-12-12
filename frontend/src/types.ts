@@ -37,3 +37,17 @@ export interface ApiErrorBody {
   detail: string;
   errors?: string[];
 }
+
+export type UserRole = "owner" | "viewer";
+
+export interface User {
+  id: number;
+  email: string;
+  full_name: string;
+  business_name: string;
+  role: UserRole;
+}
+
+export interface AuthResponse {
+  user: User;
+}

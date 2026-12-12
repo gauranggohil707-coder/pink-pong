@@ -18,15 +18,16 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def save_invoices(db: Session, df: pd.DataFrame) -> int:
-    """Replace stored invoices with validated records from the uploaded DataFrame."""
-    db.execute(delete(Prediction))
-    db.execute(delete(Invoice))
+def save_invoices(db: Session, df: pd.DataFrame, owner_id: int) -> int:
+    """Replace stored invoices for an owner with validated records from the uploaded DataFrame."""
+    db.execute(delete(Prediction).where(Prediction.owner_id == owner_id))
+    db.execute(delete(Invoice).where(Invoice.owner_id == owner_id))
 
     now = _utc_now_iso()
     deduped = df.drop_duplicates(subset=["invoice_id"], keep="first")
     records = [
         {
+            "owner_id": owner_id,
             "invoice_id": str(row["invoice_id"]),
             "customer_id": str(row["customer_id"]),
             "customer_name": str(row["customer_name"]),
@@ -53,13 +54,14 @@ def save_invoices(db: Session, df: pd.DataFrame) -> int:
     return len(records)
 
 
-def save_transactions(db: Session, df: pd.DataFrame) -> int:
-    """Replace stored daily transactions with validated records."""
-    db.execute(delete(Transaction))
+def save_transactions(db: Session, df: pd.DataFrame, owner_id: int) -> int:
+    """Replace stored daily transactions for an owner with validated records."""
+    db.execute(delete(Transaction).where(Transaction.owner_id == owner_id))
 
     deduped = df.drop_duplicates(subset=["date"], keep="first")
     records = [
         {
+            "owner_id": owner_id,
             "date": str(row["date"]),
             "inflow": float(row["inflow"]),
             "outflow": float(row["outflow"]),
@@ -77,34 +79,48 @@ def save_transactions(db: Session, df: pd.DataFrame) -> int:
     return len(records)
 
 
-def replace_predictions(db: Session, predictions: list[dict]) -> None:
-    """Replace all invoice risk predictions."""
-    db.execute(delete(Prediction))
+def replace_predictions(db: Session, predictions: list[dict], owner_id: int) -> None:
+    """Replace all invoice risk predictions for an owner."""
+    db.execute(delete(Prediction).where(Prediction.owner_id == owner_id))
+
+    inv_rows = db.execute(
+        select(Invoice.invoice_id, Invoice.id).where(Invoice.owner_id == owner_id)
+    ).all()
+    id_map = {str(inv_id): int(db_id) for inv_id, db_id in inv_rows}
+
     now = _utc_now_iso()
-    records = [
-        {
-            "invoice_id": str(item["invoice_id"]),
-            "late_probability": float(item["late_probability"]),
-            "expected_days_late": int(item["expected_days_late"]),
-            "expected_pay_date": str(item["expected_pay_date"]),
-            "suggestion": str(item["suggestion"]),
-            "computed_at": now,
-        }
-        for item in predictions
-    ]
+    records = []
+    for item in predictions:
+        inv_str = str(item["invoice_id"])
+        db_id = id_map.get(inv_str)
+        if db_id is None:
+            continue
+        records.append(
+            {
+                "owner_id": owner_id,
+                "invoice_db_id": db_id,
+                "invoice_id": inv_str,
+                "late_probability": float(item["late_probability"]),
+                "expected_days_late": int(item["expected_days_late"]),
+                "expected_pay_date": str(item["expected_pay_date"]),
+                "suggestion": str(item["suggestion"]),
+                "computed_at": now,
+            }
+        )
     if records:
         db.execute(insert(Prediction), records)
     db.commit()
 
 
-def replace_forecast(db: Session, forecast_data: dict) -> None:
-    """Replace forecast points and cash-flow alerts."""
-    db.execute(delete(ForecastPointModel))
-    db.execute(delete(AlertModel))
+def replace_forecast(db: Session, forecast_data: dict, owner_id: int) -> None:
+    """Replace forecast points and cash-flow alerts for an owner."""
+    db.execute(delete(ForecastPointModel).where(ForecastPointModel.owner_id == owner_id))
+    db.execute(delete(AlertModel).where(AlertModel.owner_id == owner_id))
 
     now = _utc_now_iso()
     points = [
         ForecastPointModel(
+            owner_id=owner_id,
             date=str(pt["date"]),
             predicted_balance=float(pt["predicted_balance"]),
             lower=float(pt["lower"]),
@@ -115,6 +131,7 @@ def replace_forecast(db: Session, forecast_data: dict) -> None:
     ]
     alerts = [
         AlertModel(
+            owner_id=owner_id,
             type=str(al["type"]),
             date=str(al["date"]),
             message=str(al["message"]),
@@ -127,12 +144,14 @@ def replace_forecast(db: Session, forecast_data: dict) -> None:
     db.commit()
 
 
-def get_invoices_risk(db: Session, limit: int = 50, sort_by_risk: bool = True) -> list[dict]:
-    """Return unpaid invoices joined with their late-payment predictions."""
+def get_invoices_risk(
+    db: Session, owner_id: int, limit: int = 50, sort_by_risk: bool = True
+) -> list[dict]:
+    """Return unpaid invoices for an owner joined with their late-payment predictions."""
     stmt = (
         select(Invoice, Prediction)
-        .join(Prediction, Invoice.invoice_id == Prediction.invoice_id)
-        .where(Invoice.paid_date.is_(None))
+        .join(Prediction, Invoice.id == Prediction.invoice_db_id)
+        .where(Invoice.owner_id == owner_id, Invoice.paid_date.is_(None))
     )
     if sort_by_risk:
         stmt = stmt.order_by(Prediction.late_probability.desc(), Invoice.due_date.asc())
@@ -155,11 +174,12 @@ def get_invoices_risk(db: Session, limit: int = 50, sort_by_risk: bool = True) -
     ]
 
 
-def get_forecast(db: Session, days: int = 30) -> dict | None:
-    """Return forecast points within the requested horizon and corresponding alerts."""
+def get_forecast(db: Session, owner_id: int, days: int = 30) -> dict | None:
+    """Return forecast points within the requested horizon and corresponding alerts for an owner."""
     points = (
         db.execute(
             select(ForecastPointModel)
+            .where(ForecastPointModel.owner_id == owner_id)
             .order_by(ForecastPointModel.date.asc())
             .limit(days)
         )
@@ -173,7 +193,7 @@ def get_forecast(db: Session, days: int = 30) -> dict | None:
     alerts = (
         db.execute(
             select(AlertModel)
-            .where(AlertModel.date <= end_date)
+            .where(AlertModel.owner_id == owner_id, AlertModel.date <= end_date)
             .order_by(AlertModel.date.asc())
         )
         .scalars()
@@ -202,9 +222,17 @@ def get_forecast(db: Session, days: int = 30) -> dict | None:
     }
 
 
-def get_alerts(db: Session) -> list[dict]:
-    """Return all stored cash-flow alerts."""
-    alerts = db.execute(select(AlertModel).order_by(AlertModel.date.asc())).scalars().all()
+def get_alerts(db: Session, owner_id: int) -> list[dict]:
+    """Return all stored cash-flow alerts for an owner."""
+    alerts = (
+        db.execute(
+            select(AlertModel)
+            .where(AlertModel.owner_id == owner_id)
+            .order_by(AlertModel.date.asc())
+        )
+        .scalars()
+        .all()
+    )
     return [
         {
             "type": al.type,
@@ -215,9 +243,17 @@ def get_alerts(db: Session) -> list[dict]:
     ]
 
 
-def get_transactions_df(db: Session) -> pd.DataFrame:
-    """Load stored daily transactions as a DataFrame ordered by date."""
-    rows = db.execute(select(Transaction).order_by(Transaction.date.asc())).scalars().all()
+def get_transactions_df(db: Session, owner_id: int) -> pd.DataFrame:
+    """Load stored daily transactions for an owner as a DataFrame ordered by date."""
+    rows = (
+        db.execute(
+            select(Transaction)
+            .where(Transaction.owner_id == owner_id)
+            .order_by(Transaction.date.asc())
+        )
+        .scalars()
+        .all()
+    )
     if not rows:
         return pd.DataFrame(columns=["date", "inflow", "outflow", "opening_balance"])
     return pd.DataFrame(
@@ -233,12 +269,12 @@ def get_transactions_df(db: Session) -> pd.DataFrame:
     )
 
 
-def get_scheduled_inflows(db: Session) -> dict[str, float]:
+def get_scheduled_inflows(db: Session, owner_id: int) -> dict[str, float]:
     """Aggregate expected AR collection inflows by predicted pay date for unpaid invoices."""
     stmt = (
         select(Prediction.expected_pay_date, Invoice.amount)
-        .join(Invoice, Invoice.invoice_id == Prediction.invoice_id)
-        .where(Invoice.paid_date.is_(None))
+        .join(Invoice, Invoice.id == Prediction.invoice_db_id)
+        .where(Invoice.owner_id == owner_id, Invoice.paid_date.is_(None))
     )
     inflows: dict[str, float] = {}
     for pay_date, amount in db.execute(stmt).all():
@@ -247,8 +283,13 @@ def get_scheduled_inflows(db: Session) -> dict[str, float]:
     return inflows
 
 
-def has_data(db: Session) -> bool:
-    """Check whether invoices and forecast points exist in the database."""
-    has_inv = db.execute(select(Invoice.invoice_id).limit(1)).first() is not None
-    has_fc = db.execute(select(ForecastPointModel.id).limit(1)).first() is not None
+def has_data(db: Session, owner_id: int | None = None) -> bool:
+    """Check whether invoices and forecast points exist (globally or for an owner)."""
+    inv_stmt = select(Invoice.id).limit(1)
+    fc_stmt = select(ForecastPointModel.id).limit(1)
+    if owner_id is not None:
+        inv_stmt = inv_stmt.where(Invoice.owner_id == owner_id)
+        fc_stmt = fc_stmt.where(ForecastPointModel.owner_id == owner_id)
+    has_inv = db.execute(inv_stmt).first() is not None
+    has_fc = db.execute(fc_stmt).first() is not None
     return has_inv and has_fc
