@@ -1,0 +1,92 @@
+{
+  "training_date_utc": "2026-12-12T07:02:46.283395+00:00",
+  "python_version": "3.12.10",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "library_versions": {
+    "scikit-learn": "1.10.0",
+    "lightgbm": "4.7.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "joblib": "1.6.0"
+  },
+  "model_name": "LightGBM",
+  "best_params": {
+    "subsample": 0.8,
+    "objective": "regression_l1",
+    "num_leaves": 31,
+    "n_estimators": 350,
+    "min_child_samples": 60,
+    "learning_rate": 0.05,
+    "colsample_bytree": 0.8
+  },
+  "final_fit_rows": 33284,
+  "data_summary": {
+    "raw_rows": 50000,
+    "exact_duplicates_removed": 1161,
+    "deduplicated_rows": 48839,
+    "closed_rows_cleaned": 39158,
+    "open_rows_cleaned": 9681,
+    "closed_duplicates_removed": 842,
+    "open_duplicates_removed": 319
+  },
+  "required_input_columns": [
+    "business_code",
+    "cust_number",
+    "name_customer",
+    "buisness_year",
+    "posting_date",
+    "document_create_date",
+    "due_in_date",
+    "invoice_currency",
+    "document type",
+    "total_open_amount",
+    "baseline_create_date",
+    "cust_payment_terms"
+  ],
+  "test_metrics": {
+    "mae": 2.665,
+    "rmse": 7.8607,
+    "r2": 0.4545,
+    "median_ae": 0.9123,
+    "within_3_days_pct": 79.54,
+    "within_7_days_pct": 93.85,
+    "late_ontime_accuracy_pct": 74.91
+  },
+  "test_baselines": {
+    "baseline_zero": {
+      "mae": 4.6348,
+      "rmse": 10.6465,
+      "r2": -0.0007,
+      "median_ae": 2.0,
+      "within_3_days_pct": 63.36,
+      "within_7_days_pct": 87.49,
+      "late_ontime_accuracy_pct": 60.62
+    },
+    "baseline_global_median": {
+      "mae": 4.6348,
+      "rmse": 10.6465,
+      "r2": -0.0007,
+      "median_ae": 2.0,
+      "within_3_days_pct": 63.36,
+      "within_7_days_pct": 87.49,
+      "late_ontime_accuracy_pct": 60.62
+    },
+    "baseline_customer_median": {
+      "mae": 3.2051,
+      "rmse": 8.5321,
+      "r2": 0.3573,
+      "median_ae": 1.0,
+      "within_3_days_pct": 78.28,
+      "within_7_days_pct": 91.06,
+      "late_ontime_accuracy_pct": 73.19
+    }
+  },
+  "aging_bucket_rules": {
+    "on_time_or_early": "delay_days <= 0",
+    "1-15": "0 < delay_days <= 15",
+    "16-30": "15 < delay_days <= 30",
+    "31-45": "30 < delay_days <= 45",
+    "46-60": "45 < delay_days <= 60",
+    "60+": "delay_days > 60"
+  }
+}
