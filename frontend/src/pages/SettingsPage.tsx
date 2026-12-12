@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bot, CheckCircle2, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { ErrorBanner } from "../components/common/ErrorBanner";
 import { useAuth } from "../context/AuthContext";
-import { getSettingsStatus, saveClaudeKey } from "../lib/api";
+import { getSettingsStatus, saveGeminiKey } from "../lib/api";
 import { getFriendlyErrorMessage } from "../lib/errors";
 
 export function SettingsPage() {
@@ -26,16 +26,16 @@ export function SettingsPage() {
     setErrorMsg(null);
     setSavedMsg(null);
     const trimmed = apiKey.trim();
-    if (!trimmed.startsWith("sk-ant-")) {
-      setErrorMsg("Please enter a valid Anthropic Claude API key starting with sk-ant-.");
+    if (!trimmed.startsWith("AIza") || trimmed.length < 25) {
+      setErrorMsg("Please enter a valid Google Gemini API key starting with AIza.");
       return;
     }
 
     setSubmitting(true);
     try {
-      const updated = await saveClaudeKey(trimmed);
+      const updated = await saveGeminiKey(trimmed);
       setApiKey("");
-      setSavedMsg(`Connected to Claude (${updated.model}). Your AI CFO is now live.`);
+      setSavedMsg(`Connected to Gemini (${updated.model}). Your AI CFO is now live.`);
       await queryClient.invalidateQueries({ queryKey: ["settings-status"] });
     } catch (err) {
       setErrorMsg(getFriendlyErrorMessage(err));
@@ -44,6 +44,8 @@ export function SettingsPage() {
     }
   };
 
+  const isConnected = statusQuery.data?.llm_configured || statusQuery.data?.gemini_configured;
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
@@ -51,7 +53,7 @@ export function SettingsPage() {
           Settings
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Manage your business profile, ML predictor status, and Claude AI CFO connection.
+          Manage your business profile, ML predictor status, and Google Gemini AI CFO connection.
         </p>
       </div>
 
@@ -81,41 +83,41 @@ export function SettingsPage() {
         </dl>
       </section>
 
-      {/* Claude API Connection card */}
+      {/* Gemini API Connection card */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <Bot className="h-5 w-5 text-pink-600" aria-hidden="true" />
             <h2 className="text-base font-semibold text-slate-900">
-              Claude AI CFO Connection
+              Gemini AI CFO Connection (Google AI Studio)
             </h2>
           </div>
 
           {statusQuery.data && (
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                statusQuery.data.claude_configured
+                isConnected
                   ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                   : "border-amber-200 bg-amber-50 text-amber-800"
               }`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  statusQuery.data.claude_configured ? "bg-emerald-500" : "bg-amber-500"
+                  isConnected ? "bg-emerald-500" : "bg-amber-500"
                 }`}
               />
-              {statusQuery.data.claude_configured
+              {isConnected
                 ? `Connected (${statusQuery.data.model})`
-                : "Fallback Mode (No Claude API key set)"}
+                : "Fallback Mode (No Gemini API key set)"}
             </span>
           )}
         </div>
 
         <p className="mt-2 text-sm text-slate-600">
-          Connect your Anthropic Claude API key so Cash-Flow Agent AI CFO can answer any custom
-          question with full reasoning grounded in your deterministic backend tools. Your key
-          is stored strictly on the backend in <code className="text-xs">backend/.env</code>{" "}
-          and never sent back to the browser.
+          Paste your Google AI Studio (Gemini) API key so Cash-Flow Agent AI CFO can answer any
+          custom question using <code className="text-xs">gemini-2.5-flash</code> grounded in your
+          deterministic backend tools. Your key is stored strictly on the backend in{" "}
+          <code className="text-xs">backend/.env</code> and never sent back to the browser.
         </p>
 
         {errorMsg && (
@@ -138,10 +140,10 @@ export function SettingsPage() {
           <form onSubmit={handleSaveKey} className="mt-4 space-y-3">
             <div>
               <label
-                htmlFor="claude-api-key"
+                htmlFor="gemini-api-key"
                 className="block text-xs font-medium text-slate-700"
               >
-                Anthropic API Key
+                Google AI Studio (Gemini) API Key
               </label>
               <div className="relative mt-1">
                 <KeyRound
@@ -149,11 +151,11 @@ export function SettingsPage() {
                   aria-hidden="true"
                 />
                 <input
-                  id="claude-api-key"
+                  id="gemini-api-key"
                   type="password"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="sk-ant-api03-..."
+                  placeholder="AIzaSy..."
                   className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-pink-600 focus:outline-none focus:ring-2 focus:ring-pink-600/20"
                 />
               </div>
@@ -166,16 +168,16 @@ export function SettingsPage() {
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>Verifying with Claude…</span>
+                  <span>Verifying with Gemini…</span>
                 </>
               ) : (
-                <span>Connect Claude API</span>
+                <span>Connect Gemini API</span>
               )}
             </button>
           </form>
         ) : (
           <p className="mt-4 text-xs text-amber-800">
-            Only business owners can update the Anthropic API key.
+            Only business owners can update the Gemini API key.
           </p>
         )}
       </section>

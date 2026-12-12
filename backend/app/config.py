@@ -44,9 +44,10 @@ class Settings(BaseSettings):
     )
 
     # AI CFO Chatbot (Phase B)
+    GEMINI_API_KEY: str = Field(default="")
     ANTHROPIC_API_KEY: str = Field(default="")
-    CHAT_LLM_PROVIDER: str = Field(default="anthropic")
-    CHAT_MODEL: str = Field(default="claude-sonnet-5-5")
+    CHAT_LLM_PROVIDER: str = Field(default="gemini")
+    CHAT_MODEL: str = Field(default="gemini-2.5-flash")
     CHAT_MAX_TOKENS: int = Field(default=1024)
     CHAT_TIMEOUT_SECONDS: int = Field(default=25)
 

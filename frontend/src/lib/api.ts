@@ -285,6 +285,14 @@ export async function getSettingsStatus(): Promise<SettingsStatus> {
   return requestJson<SettingsStatus>("/api/settings/status");
 }
 
+export async function saveGeminiKey(apiKey: string): Promise<SettingsStatus> {
+  return requestJson<SettingsStatus>("/api/settings/gemini-key", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ api_key: apiKey }),
+  });
+}
+
 export async function saveClaudeKey(apiKey: string): Promise<SettingsStatus> {
   return requestJson<SettingsStatus>("/api/settings/claude-key", {
     method: "POST",

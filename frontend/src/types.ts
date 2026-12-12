@@ -137,7 +137,9 @@ export interface DashboardSummary {
 }
 
 export interface SettingsStatus {
+  gemini_configured: boolean;
   claude_configured: boolean;
+  llm_configured: boolean;
   provider: string;
   model: string;
 }

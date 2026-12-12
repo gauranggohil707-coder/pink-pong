@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.auth.models import User
 from app.auth.security import hash_password, utc_now_iso
 from app.chatbot.guardrails import sanitize_db_text, verify_answer_numbers
-from app.chatbot.llm_client import LLMToolCall, LLMTurnResponse, LLMUnavailableError
+from app.chatbot.llm_client import GeminiLLMClient, LLMToolCall, LLMTurnResponse, LLMUnavailableError
 from app.chatbot.orchestrator import run_chat_turn
 from app.chatbot.tools.financial_tools import (
     explain_cashflow_change,
@@ -227,6 +227,7 @@ def test_what_if_simulations_and_clarification(
 def test_eight_questions_what_if_and_phase_c_via_chat_api(
     client: TestClient, db_session: Session, test_owner: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
     monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "")
     _seed_known_fixture(db_session, test_owner.id)
 
@@ -268,6 +269,7 @@ def test_eight_questions_what_if_and_phase_c_via_chat_api(
 def test_missing_data_honest_response(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
     monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "")
     resp = client.post(
         "/api/chat",
@@ -323,8 +325,8 @@ def test_llm_api_failure_falls_back_gracefully_without_leaking_secrets(
     db_session: Session, test_owner: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _seed_known_fixture(db_session, test_owner.id)
-    secret = "sk-ant-test-secret-should-never-leak"
-    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", secret)
+    secret = "AIzaTestSecretKeyShouldNeverLeak123456"
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", secret)
 
     class FailingLLM:
         def generate(self, system_prompt, messages, tools):
@@ -378,3 +380,93 @@ def test_prompt_injection_sanitized_and_multi_user_isolation(
     assert rem_a["drafts"][0]["invoices"][0]["invoice_id"] == "INV-T1"
     rem_b = get_reminder_draft_data(db_session, user_b.id)
     assert rem_b["data_quality"] == "missing"
+
+
+def test_gemini_llm_client_tool_calling_and_settings_validation(
+    client: TestClient, db_session: Session, test_owner: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _seed_known_fixture(db_session, test_owner.id)
+    captured_payloads: list[dict] = []
+
+    class FakeHttpResponse:
+        def __init__(self, body: dict, status_code: int = 200) -> None:
+            self._body = body
+            self.status_code = status_code
+
+        def raise_for_status(self) -> None:
+            if self.status_code >= 400:
+                raise RuntimeError("http error")
+
+        def json(self) -> dict:
+            return self._body
+
+    turn_counter = {"n": 0}
+
+    def fake_post(url: str, headers: dict, json: dict, timeout: float):  # noqa: A002
+        captured_payloads.append({"url": url, "headers": headers, "json": json})
+        turn_counter["n"] += 1
+        if turn_counter["n"] == 1:
+            return FakeHttpResponse(
+                {
+                    "candidates": [
+                        {
+                            "content": {
+                                "role": "model",
+                                "parts": [
+                                    {
+                                        "functionCall": {
+                                            "name": "get_cash_position",
+                                            "args": {},
+                                        },
+                                        "thoughtSignature": "sig-123",
+                                    }
+                                ],
+                            },
+                            "finishReason": "STOP",
+                        }
+                    ]
+                }
+            )
+        return FakeHttpResponse(
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {"text": "Your current cash balance is ₹1,70,000 as of 2026-12-12."}
+                            ],
+                        },
+                        "finishReason": "STOP",
+                    }
+                ]
+            }
+        )
+
+    monkeypatch.setattr("app.chatbot.llm_client.httpx.post", fake_post)
+    gem_client = GeminiLLMClient(api_key="AIzaMockGeminiKey1234567890123", model="gemini-2.5-flash")
+    resp = run_chat_turn(
+        db=db_session,
+        owner_id=test_owner.id,
+        session_id="gem-s",
+        message="What is my current cash position?",
+        llm_client=gem_client,
+    )
+    assert resp.status == "ok"
+    assert "1,70,000" in resp.answer
+    assert "get_cash_position" in resp.data_sources
+    assert len(captured_payloads) == 2
+    assert "gemini-2.5-flash:generateContent" in captured_payloads[0]["url"]
+    assert captured_payloads[0]["headers"]["x-goog-api-key"] == "AIzaMockGeminiKey1234567890123"
+    # Second request echoes thoughtSignature & functionResponse back to Gemini
+    second_contents = captured_payloads[1]["json"]["contents"]
+    assert second_contents[1]["parts"][0]["thoughtSignature"] == "sig-123"
+    assert second_contents[2]["parts"][0]["functionResponse"]["name"] == "get_cash_position"
+
+    # Settings endpoints reject invalid Gemini prefix before making network call
+    bad_key_resp = client.post("/api/settings/gemini-key", json={"api_key": "sk-wrong-123456789012345"})
+    assert bad_key_resp.status_code == 422
+    status_resp = client.get("/api/settings/status")
+    assert status_resp.status_code == 200
+    assert "gemini_configured" in status_resp.json()
+

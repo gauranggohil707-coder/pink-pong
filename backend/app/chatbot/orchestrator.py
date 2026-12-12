@@ -14,9 +14,9 @@ from app.auth.security import utc_now_iso
 from app.chatbot.blocks import _format_inr, build_blocks_and_actions
 from app.chatbot.guardrails import sanitize_tool_payload, verify_answer_numbers
 from app.chatbot.llm_client import (
-    AnthropicLLMClient,
     LLMClientProtocol,
     LLMUnavailableError,
+    create_default_llm_client,
 )
 from app.chatbot.models import ChatMessage, ChatSession
 from app.chatbot.prompts import SYSTEM_PROMPT
@@ -616,7 +616,7 @@ def run_chat_turn(
     )
     history = list(reversed(prior_messages))
 
-    client = llm_client or AnthropicLLMClient()
+    client = llm_client or create_default_llm_client()
     prefer_chart = "chart" in message.lower() or "graph" in message.lower()
     hinglish = _is_hinglish_or_hindi(message)
 
@@ -643,14 +643,15 @@ def run_chat_turn(
             if turn.text:
                 assistant_blocks.append({"type": "text", "text": turn.text})
             for tc in turn.tool_calls:
-                assistant_blocks.append(
-                    {
-                        "type": "tool_use",
-                        "id": tc.id,
-                        "name": tc.name,
-                        "input": tc.arguments,
-                    }
-                )
+                tc_block: dict[str, Any] = {
+                    "type": "tool_use",
+                    "id": tc.id,
+                    "name": tc.name,
+                    "input": tc.arguments,
+                }
+                if getattr(tc, "thought_signature", None):
+                    tc_block["thought_signature"] = tc.thought_signature
+                assistant_blocks.append(tc_block)
             llm_messages.append({"role": "assistant", "content": assistant_blocks})
 
             tool_result_blocks: list[dict[str, Any]] = []
@@ -667,6 +668,7 @@ def run_chat_turn(
                     {
                         "type": "tool_result",
                         "tool_use_id": tc.id,
+                        "name": tc.name,
                         "content": json.dumps(sanitized),
                     }
                 )
@@ -693,7 +695,7 @@ def run_chat_turn(
     except LLMUnavailableError as exc:
         logger.warning("Chat LLM unavailable (%s); using deterministic fallback.", exc)
         used_fallback = True
-        if settings.ANTHROPIC_API_KEY.strip():
+        if settings.GEMINI_API_KEY.strip() or settings.ANTHROPIC_API_KEY.strip():
             # Key was set but API call failed (timeout/429/5xx/invalid key) -> partial notice
             status = "partial"
 
