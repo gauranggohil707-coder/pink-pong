@@ -35,7 +35,7 @@ def seed_database_if_empty(db: Session) -> None:
         transactions_df,
         horizon_days=90,
         scheduled_inflows=scheduled_inflows,
-        currency="USD",
+        currency="INR",
     )
     repository.replace_forecast(db, forecast_data)
     logger.info(

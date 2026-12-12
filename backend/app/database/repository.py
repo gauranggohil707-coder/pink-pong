@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 import pandas as pd
-from sqlalchemy import delete, select
+from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session
 
 from app.database.models import (
@@ -24,29 +24,31 @@ def save_invoices(db: Session, df: pd.DataFrame) -> int:
     db.execute(delete(Invoice))
 
     now = _utc_now_iso()
+    deduped = df.drop_duplicates(subset=["invoice_id"], keep="first")
     records = [
-        Invoice(
-            invoice_id=str(row["invoice_id"]),
-            customer_id=str(row["customer_id"]),
-            customer_name=str(row["customer_name"]),
-            invoice_date=str(row["invoice_date"]),
-            due_date=str(row["due_date"]),
-            paid_date=(
+        {
+            "invoice_id": str(row["invoice_id"]),
+            "customer_id": str(row["customer_id"]),
+            "customer_name": str(row["customer_name"]),
+            "invoice_date": str(row["invoice_date"]),
+            "due_date": str(row["due_date"]),
+            "paid_date": (
                 None
                 if row.get("paid_date") is None
                 or pd.isna(row.get("paid_date"))
                 or str(row.get("paid_date")).strip() == ""
                 else str(row.get("paid_date")).strip()
             ),
-            amount=float(row["amount"]),
-            currency=str(row.get("currency") or "USD"),
-            payment_terms_days=int(row["payment_terms_days"]),
-            type=str(row["type"]),
-            uploaded_at=now,
-        )
-        for _, row in df.iterrows()
+            "amount": float(row["amount"]),
+            "currency": str(row.get("currency") or "INR"),
+            "payment_terms_days": int(row["payment_terms_days"]),
+            "type": str(row["type"]),
+            "uploaded_at": now,
+        }
+        for row in deduped.to_dict(orient="records")
     ]
-    db.add_all(records)
+    if records:
+        db.execute(insert(Invoice), records)
     db.commit()
     return len(records)
 
@@ -57,19 +59,20 @@ def save_transactions(db: Session, df: pd.DataFrame) -> int:
 
     deduped = df.drop_duplicates(subset=["date"], keep="first")
     records = [
-        Transaction(
-            date=str(row["date"]),
-            inflow=float(row["inflow"]),
-            outflow=float(row["outflow"]),
-            opening_balance=(
+        {
+            "date": str(row["date"]),
+            "inflow": float(row["inflow"]),
+            "outflow": float(row["outflow"]),
+            "opening_balance": (
                 None
                 if row.get("opening_balance") is None or pd.isna(row.get("opening_balance"))
                 else float(row["opening_balance"])
             ),
-        )
-        for _, row in deduped.iterrows()
+        }
+        for row in deduped.to_dict(orient="records")
     ]
-    db.add_all(records)
+    if records:
+        db.execute(insert(Transaction), records)
     db.commit()
     return len(records)
 
@@ -79,17 +82,18 @@ def replace_predictions(db: Session, predictions: list[dict]) -> None:
     db.execute(delete(Prediction))
     now = _utc_now_iso()
     records = [
-        Prediction(
-            invoice_id=str(item["invoice_id"]),
-            late_probability=float(item["late_probability"]),
-            expected_days_late=int(item["expected_days_late"]),
-            expected_pay_date=str(item["expected_pay_date"]),
-            suggestion=str(item["suggestion"]),
-            computed_at=now,
-        )
+        {
+            "invoice_id": str(item["invoice_id"]),
+            "late_probability": float(item["late_probability"]),
+            "expected_days_late": int(item["expected_days_late"]),
+            "expected_pay_date": str(item["expected_pay_date"]),
+            "suggestion": str(item["suggestion"]),
+            "computed_at": now,
+        }
         for item in predictions
     ]
-    db.add_all(records)
+    if records:
+        db.execute(insert(Prediction), records)
     db.commit()
 
 

@@ -13,7 +13,7 @@ router = APIRouter(tags=["invoices"])
 
 @router.get("/invoices/risk", response_model=list[InvoiceRisk])
 def get_invoices_risk(
-    limit: int = Query(default=50, ge=1, le=500),
+    limit: int = Query(default=50, ge=1, le=10000),
     sort: str = Query(default="risk"),
     db: Session = Depends(get_db),
 ) -> list[InvoiceRisk]:

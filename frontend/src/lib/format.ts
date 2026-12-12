@@ -1,4 +1,4 @@
-const usdFormatter = new Intl.NumberFormat("en-US", {
+const inrFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 });
 
@@ -9,56 +9,47 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-function currencyPrefix(currency = "USD"): string {
-  const code = currency.toUpperCase();
-  if (code === "INR") return "₹";
-  if (code === "CAD") return "CA$";
-  return "$";
-}
-
 /**
- * Format currency amounts cleanly (e.g. $182,000, CA$3,300, −$12,000).
+ * Format currency using Indian numbering system (e.g. ₹1,82,000, −₹12,000).
  */
-export function formatCurrency(amount: number, currency = "USD"): string {
+export function formatINR(amount: number): string {
   const rounded = Math.round(amount);
-  const symbol = currencyPrefix(currency);
   if (rounded === 0) {
-    return `${symbol}0`;
+    return "₹0";
   }
-  const formatted = usdFormatter.format(Math.abs(rounded));
-  return rounded < 0 ? `−${symbol}${formatted}` : `${symbol}${formatted}`;
+  const formatted = inrFormatter.format(Math.abs(rounded));
+  return rounded < 0 ? `−₹${formatted}` : `₹${formatted}`;
 }
 
 /**
- * Format currency compactly for chart axes (e.g. $1.8M, $50K, $15M).
+ * Format currency compactly for chart axes (e.g. ₹1.8L, ₹50K, ₹2.5Cr).
  */
-export function formatCurrencyCompact(amount: number, currency = "USD"): string {
+export function formatINRCompact(amount: number): string {
   const rounded = Math.round(amount);
-  const symbol = currencyPrefix(currency);
   if (rounded === 0) {
-    return `${symbol}0`;
+    return "₹0";
   }
   const sign = rounded < 0 ? "−" : "";
   const abs = Math.abs(rounded);
 
-  if (abs >= 1_000_000) {
-    return `${sign}${symbol}${Number((abs / 1_000_000).toFixed(1))}M`;
+  if (abs >= 10_000_000) {
+    return `${sign}₹${Number((abs / 10_000_000).toFixed(1))}Cr`;
+  }
+  if (abs >= 100_000) {
+    return `${sign}₹${Number((abs / 100_000).toFixed(1))}L`;
   }
   if (abs >= 1_000) {
-    return `${sign}${symbol}${Number((abs / 1_000).toFixed(0))}K`;
+    return `${sign}₹${Number((abs / 1_000).toFixed(0))}K`;
   }
-  return `${sign}${symbol}${abs}`;
+  return `${sign}₹${abs}`;
 }
 
-/**
- * Backwards-compatible alias defaulting to USD formatting.
- */
-export function formatINR(amount: number): string {
-  return formatCurrency(amount, "USD");
+export function formatCurrency(amount: number): string {
+  return formatINR(amount);
 }
 
-export function formatINRCompact(amount: number): string {
-  return formatCurrencyCompact(amount, "USD");
+export function formatCurrencyCompact(amount: number): string {
+  return formatINRCompact(amount);
 }
 
 /**

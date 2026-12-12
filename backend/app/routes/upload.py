@@ -65,16 +65,11 @@ async def upload_data(
         grouped = merged.groupby("expected_pay_date")["amount"].sum().to_dict()
         scheduled_inflows = {str(k): float(v) for k, v in grouped.items()}
 
-    dominant_currency = (
-        str(invoices_df["currency"].mode().iloc[0])
-        if "currency" in invoices_df.columns and not invoices_df.empty
-        else "USD"
-    )
     forecast_data = prediction_service.forecast_cashflow(
         transactions_df,
         horizon_days=90,
         scheduled_inflows=scheduled_inflows,
-        currency=dominant_currency,
+        currency="INR",
     )
     repository.replace_forecast(db, forecast_data)
 

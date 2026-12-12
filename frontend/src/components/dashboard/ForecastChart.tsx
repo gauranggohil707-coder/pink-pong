@@ -10,7 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { LineChart } from "lucide-react";
-import { formatCurrency, formatCurrencyCompact, formatDate } from "../../lib/format";
+import { formatDate, formatINR, formatINRCompact } from "../../lib/format";
 import type { Alert, ForecastPoint } from "../../types";
 import { EmptyState } from "../common/EmptyState";
 import { ChartCardSkeleton } from "../common/Skeleton";
@@ -68,13 +68,13 @@ function CustomForecastTooltip({ active, payload }: CustomTooltipProps) {
               isNegative ? "text-red-600" : "text-indigo-700"
             }`}
           >
-            {formatCurrency(point.predicted_balance)}
+            {formatINR(point.predicted_balance)}
           </span>
         </p>
         <p className="flex items-center justify-between gap-4">
           <span className="text-slate-500">Range</span>
           <span className="tabular-nums text-slate-700">
-            {formatCurrency(point.lower)} – {formatCurrency(point.upper)}
+            {formatINR(point.lower)} – {formatINR(point.upper)}
           </span>
         </p>
       </div>
@@ -156,11 +156,11 @@ export function ForecastChart({
               minTickGap={28}
             />
             <YAxis
-              tickFormatter={(val: number) => formatCurrencyCompact(val)}
+              tickFormatter={(val: number) => formatINRCompact(val)}
               tick={{ fontSize: 12, fill: "#64748b" }}
               tickLine={false}
               axisLine={false}
-              width={64}
+              width={72}
             />
             <Tooltip content={<CustomForecastTooltip />} />
             <Area
@@ -177,7 +177,7 @@ export function ForecastChart({
                 stroke="#dc2626"
                 strokeDasharray="4 4"
                 label={{
-                  value: `Shortfall (${formatCurrencyCompact(shortfallThreshold)})`,
+                  value: `Shortfall (${formatINRCompact(shortfallThreshold)})`,
                   position: "insideTopRight",
                   fill: "#dc2626",
                   fontSize: 11,

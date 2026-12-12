@@ -88,7 +88,7 @@ def _to_raw_model_records(invoices_df: pd.DataFrame) -> list[dict[str, Any]]:
     for row in invoices_df.to_dict(orient="records"):
         inv_date_str = str(row["invoice_date"])[:10]
         due_date_str = str(row["due_date"])[:10]
-        currency = str(row.get("currency") or "USD").strip().upper()
+        currency = str(row.get("currency") or "INR").strip().upper()
         terms_days = int(float(row.get("payment_terms_days", 30)))
         inv_type = str(row.get("type") or "RV").strip()
         doc_type = "X2" if inv_type.upper() == "X2" else "RV"
@@ -107,7 +107,7 @@ def _to_raw_model_records(invoices_df: pd.DataFrame) -> list[dict[str, Any]]:
                 "posting_date": inv_date_str,
                 "document_create_date": int(inv_date_str.replace("-", "")),
                 "due_in_date": int(due_date_str.replace("-", "")),
-                "invoice_currency": currency,
+                "invoice_currency": currency if currency in {"USD", "CAD"} else "USD",
                 "document type": doc_type,
                 "total_open_amount": float(row["amount"]),
                 "baseline_create_date": int(inv_date_str.replace("-", "")),
@@ -142,16 +142,15 @@ def predict_invoices(invoices: pd.DataFrame) -> list[dict[str, Any]]:
     return results
 
 
-def _format_currency_threshold(value: float, currency: str = "USD") -> str:
-    symbol = "₹" if currency.upper() == "INR" else "$"
-    return f"{symbol}{value:,.0f}"
+def _format_rupee_threshold(value: float) -> str:
+    return f"₹{value:,.0f}"
 
 
 def forecast_cashflow(
     transactions: pd.DataFrame,
     horizon_days: int = 30,
     scheduled_inflows: dict[str, float] | None = None,
-    currency: str = "USD",
+    currency: str = "INR",
 ) -> dict[str, Any]:
     """Forecast daily cash balance and shortfall/critical alerts from real cash flows & ML collections."""
     if not transactions.empty:
@@ -168,7 +167,9 @@ def forecast_cashflow(
         recent = tx.tail(90)
         avg_inflow = float(recent["inflow"].astype(float).mean())
         avg_outflow = float(recent["outflow"].astype(float).mean())
-        daily_net_std = float((recent["inflow"].astype(float) - recent["outflow"].astype(float)).std(ddof=1))
+        daily_net_std = float(
+            (recent["inflow"].astype(float) - recent["outflow"].astype(float)).std(ddof=1)
+        )
         if np.isnan(daily_net_std) or daily_net_std <= 0:
             daily_net_std = max(1000.0, 0.15 * max(avg_inflow, avg_outflow, 10000.0))
 
@@ -215,7 +216,6 @@ def forecast_cashflow(
         wd = curr_date.weekday()
 
         if scheduled_inflows is not None and date_str in scheduled_inflows:
-            # Real ML-predicted AR collections for this date + baseline residual inflow on active weekdays
             expected_in = float(scheduled_inflows[date_str])
         else:
             expected_in = float(weekday_factors.get(wd, avg_inflow))
@@ -224,7 +224,6 @@ def forecast_cashflow(
         running_balance = running_balance + expected_in - expected_out
         predicted = round(running_balance, 0)
 
-        # Empirical random-walk uncertainty band
         band = round(max(5000.0, 0.45 * daily_net_std * math.sqrt(day_idx)), 0)
         lower = round(predicted - band, 0)
         upper = round(predicted + band, 0)
@@ -243,7 +242,7 @@ def forecast_cashflow(
                 {
                     "type": "critical",
                     "date": date_str,
-                    "message": f"Balance critically low — projected below {_format_currency_threshold(critical_threshold, currency)}",
+                    "message": f"Balance critically low — projected below {_format_rupee_threshold(critical_threshold)}",
                 }
             )
             critical_recorded = True
@@ -252,7 +251,7 @@ def forecast_cashflow(
                 {
                     "type": "shortfall",
                     "date": date_str,
-                    "message": f"Balance may drop below {_format_currency_threshold(shortfall_threshold, currency)}",
+                    "message": f"Balance may drop below {_format_rupee_threshold(shortfall_threshold)}",
                 }
             )
             shortfall_recorded = True
@@ -266,12 +265,12 @@ def forecast_cashflow(
 
 def load_real_seed_data(
     raw_path: str | Path = RAW_DATA_PATH,
-    max_closed_invoices: int = 1000,
+    max_closed_invoices: int | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, float]]:
-    """Load the user's real dataset.csv into backend invoice & transaction DataFrames.
+    """Load ALL deduplicated invoices from dataset.csv into backend invoices & transactions.
 
     Returns:
-        invoices_df: Deduplicated open invoices + latest closed invoices in backend schema.
+        invoices_df: All deduplicated open + closed invoices in backend schema.
         transactions_df: Historical daily AR inflows (from closed clear_date) and outflows.
         scheduled_inflows: Map of expected_pay_date -> total open AR amount from ML predictions.
     """
@@ -282,16 +281,19 @@ def load_real_seed_data(
     closed_clean = clean_dataframe(closed_raw, compute_target=True)
     open_clean = clean_dataframe(open_raw, compute_target=False)
 
-    def _format_inv_id(row_series: pd.Series) -> str:
-        inv_val = row_series.get("invoice_id")
-        if pd.notna(inv_val):
-            return f"INV-{int(round(float(inv_val)))}"
-        return f"DOC-{int(round(float(row_series['doc_id'])))}"
-
     def _build_invoice_rows(df_part: pd.DataFrame, is_closed: bool) -> pd.DataFrame:
-        terms = (df_part["due_in_date"] - df_part["baseline_create_date"]).dt.days.clip(lower=0).astype(int)
-        inv_ids = df_part.apply(_format_inv_id, axis=1)
-        out = pd.DataFrame(
+        terms = (
+            (df_part["due_in_date"] - df_part["baseline_create_date"])
+            .dt.days.clip(lower=0)
+            .astype(int)
+        )
+        inv_series = df_part["invoice_id"]
+        doc_series = df_part["doc_id"]
+        inv_ids = [
+            f"INV-{int(round(float(iv)))}" if pd.notna(iv) else f"DOC-{int(round(float(dv)))}"
+            for iv, dv in zip(inv_series.tolist(), doc_series.tolist())
+        ]
+        return pd.DataFrame(
             {
                 "invoice_id": inv_ids,
                 "customer_id": df_part["cust_number"].astype(str).str.strip(),
@@ -306,18 +308,19 @@ def load_real_seed_data(
                 "cust_payment_terms": df_part["cust_payment_terms"].astype(str).str.strip(),
             }
         )
-        return out
 
-    # Take all unique open invoices and most recent closed invoices
     open_invoices_df = _build_invoice_rows(open_clean, is_closed=False)
-    closed_sorted = closed_clean.sort_values("posting_date").tail(max_closed_invoices)
+    closed_sorted = closed_clean.sort_values("posting_date")
+    if max_closed_invoices is not None:
+        closed_sorted = closed_sorted.tail(max_closed_invoices)
     closed_invoices_df = _build_invoice_rows(closed_sorted, is_closed=True)
 
     combined_invoices = pd.concat([open_invoices_df, closed_invoices_df], ignore_index=True)
-    combined_invoices = combined_invoices.drop_duplicates(subset=["invoice_id"], keep="first").reset_index(drop=True)
+    combined_invoices = combined_invoices.drop_duplicates(subset=["invoice_id"], keep="first").reset_index(
+        drop=True
+    )
 
     # Historical daily inflows from actual closed invoice clear_date up to 2020-03-07
-    # (right before the open-invoice ML prediction horizon starting 2020-03-08)
     closed_clean["clear_day"] = closed_clean["clear_date"].dt.date
     daily_in = (
         closed_clean[closed_clean["clear_day"] <= date(2020, 3, 7)]
@@ -329,11 +332,9 @@ def load_real_seed_data(
         [float(daily_in.get(d.date(), 0.0)) for d in all_days],
         index=all_days,
     )
-    # Realistic operating outflow ~99.2% of trailing 30-day average inflow (smoother than lumpy receipts)
     trailing_mean = inflow_series.rolling(30, min_periods=7).mean().fillna(inflow_series.mean())
     weekday_out_mult = np.where(all_days.day_of_week < 5, 1.15, 0.55)
     raw_out = trailing_mean * 0.992 * weekday_out_mult
-    # Normalize outflows so cumulative net matches ~101% healthy AR turnover
     scale_adj = (inflow_series.sum() * 0.992) / max(raw_out.sum(), 1.0)
     outflow_series = np.round(raw_out * scale_adj, 2)
 
@@ -348,14 +349,13 @@ def load_real_seed_data(
     )
 
     # Compute ML predicted inflows per day for open invoices
-    open_preds = predict_invoices(open_invoices_df.drop_duplicates(subset=["invoice_id"], keep="first"))
+    unique_open = open_invoices_df.drop_duplicates(subset=["invoice_id"], keep="first")
+    open_preds = predict_invoices(unique_open)
     pred_map = pd.DataFrame(open_preds)
-    merged_open = open_invoices_df.drop_duplicates(subset=["invoice_id"], keep="first").merge(
+    merged_open = unique_open.merge(
         pred_map[["invoice_id", "expected_pay_date"]], on="invoice_id", how="left"
     )
-    scheduled_inflows = (
-        merged_open.groupby("expected_pay_date")["amount"].sum().to_dict()
-    )
+    scheduled_inflows = merged_open.groupby("expected_pay_date")["amount"].sum().to_dict()
     scheduled_inflows = {str(k): round(float(v), 2) for k, v in scheduled_inflows.items()}
 
     return combined_invoices, transactions_df, scheduled_inflows

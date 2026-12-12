@@ -20,7 +20,7 @@ import { KpiCard } from "../components/dashboard/KpiCard";
 import { RiskTable } from "../components/dashboard/RiskTable";
 import { getForecast, getInvoiceRisk } from "../lib/api";
 import { ApiError, getFriendlyErrorMessage } from "../lib/errors";
-import { formatCurrency, formatDate } from "../lib/format";
+import { formatDate, formatINR } from "../lib/format";
 
 export function DashboardPage() {
   const [horizon, setHorizon] = useState<HorizonDays>(30);
@@ -33,7 +33,7 @@ export function DashboardPage() {
 
   const invoicesQuery = useQuery({
     queryKey: ["invoices-risk"],
-    queryFn: () => getInvoiceRisk(200),
+    queryFn: () => getInvoiceRisk(10000),
     retry: 1,
   });
 
@@ -141,9 +141,9 @@ export function DashboardPage() {
         ) : lastPoint ? (
           <KpiCard
             label={`Balance in ${horizon} days`}
-            value={formatCurrency(lastPoint.predicted_balance)}
+            value={formatINR(lastPoint.predicted_balance)}
             valueTone={lastPoint.predicted_balance < 0 ? "negative" : "default"}
-            subtext={`${formatCurrency(lastPoint.lower)} – ${formatCurrency(lastPoint.upper)}`}
+            subtext={`${formatINR(lastPoint.lower)} – ${formatINR(lastPoint.upper)}`}
             statusTone={isLowBuffer ? "warning" : "healthy"}
             statusIcon={
               isLowBuffer ? (
@@ -170,7 +170,7 @@ export function DashboardPage() {
           <KpiCard
             label="Invoices at risk"
             value={String(highRiskInvoices.length)}
-            subtext={`${formatCurrency(atRiskTotalAmount)} total across late invoices`}
+            subtext={`${formatINR(atRiskTotalAmount)} total across late invoices`}
             statusTone={highRiskInvoices.length > 0 ? "warning" : "healthy"}
             statusIcon={
               highRiskInvoices.length > 0 ? (

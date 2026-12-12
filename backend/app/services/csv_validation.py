@@ -57,7 +57,15 @@ def _parse_iso_date(value: object) -> str | None:
     # Strip trailing time or .0 on yyyymmdd floats
     if re.fullmatch(r"\d{8}\.0+", text):
         text = text.split(".", 1)[0]
-    for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%Y%m%d", "%d-%m-%Y", "%Y/%m/%d"):
+    for fmt in (
+        "%Y-%m-%d",
+        "%Y-%m-%d %H:%M:%S",
+        "%m/%d/%Y",
+        "%m/%d/%Y %H:%M:%S",
+        "%Y%m%d",
+        "%d-%m-%Y",
+        "%Y/%m/%d",
+    ):
         try:
             return datetime.strptime(text, fmt).date().isoformat()
         except ValueError:

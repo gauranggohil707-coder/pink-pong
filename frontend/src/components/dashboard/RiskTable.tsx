@@ -6,7 +6,7 @@ import {
   FileText,
   Search,
 } from "lucide-react";
-import { formatCurrency, formatDate } from "../../lib/format";
+import { formatDate, formatINR } from "../../lib/format";
 import type { InvoiceRisk } from "../../types";
 import { EmptyState } from "../common/EmptyState";
 import { Skeleton } from "../common/Skeleton";
@@ -193,7 +193,7 @@ export function RiskTable({ invoices, isLoading }: RiskTableProps) {
                         inv.amount < 0 ? "text-red-600" : "text-slate-900"
                       }`}
                     >
-                      {formatCurrency(inv.amount, inv.currency)}
+                      {formatINR(inv.amount)}
                     </p>
                   </div>
                   <div>
@@ -271,7 +271,7 @@ export function RiskTable({ invoices, isLoading }: RiskTableProps) {
                         inv.amount < 0 ? "text-red-600" : "text-slate-900"
                       }`}
                     >
-                      {formatCurrency(inv.amount, inv.currency)}
+                      {formatINR(inv.amount)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5">
                       <RiskPill probability={inv.late_probability} />

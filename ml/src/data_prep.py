@@ -92,13 +92,13 @@ def parse_iso_date_series(series: pd.Series, col_name: str) -> pd.Series:
             f"Missing or null value in required date field '{col_name}' at index(es) {bad_idx}."
         )
 
-    dt = pd.to_datetime(series, errors="coerce")
+    dt = pd.to_datetime(series, format="mixed", errors="coerce")
     if dt.isna().any():
         bad_idx = series.index[dt.isna()].tolist()[:5]
         bad_val = series.loc[bad_idx[0]]
         raise ValueError(
             f"Unparseable date '{bad_val}' in field '{col_name}' at index(es) {bad_idx}. "
-            "Expected YYYY-MM-DD."
+            "Expected YYYY-MM-DD or MM/DD/YYYY."
         )
     return dt
 
@@ -183,6 +183,10 @@ def clean_dataframe(df: pd.DataFrame, compute_target: bool = False) -> pd.DataFr
         "cust_payment_terms",
     ):
         out[cat_col] = out[cat_col].astype(str).str.strip()
+
+    # Normalize Excel-stripped leading zeros on purely numeric customer IDs
+    is_digits = out["cust_number"].str.isdigit()
+    out.loc[is_digits, "cust_number"] = out.loc[is_digits, "cust_number"].str.lstrip("0").replace("", "0")
 
     out["customer_group"] = out["name_customer"].map(normalize_customer_name)
 
