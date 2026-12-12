@@ -75,13 +75,13 @@ export function AppShell({ children }: AppShellProps) {
 
   const handleHeaderSearch = (value: string) => {
     setSearchTerm(value);
-    window.dispatchEvent(new CustomEvent("pinkpong:search", { detail: value }));
+    window.dispatchEvent(new CustomEvent("cashflow:search", { detail: value }));
   };
 
   const openWhatIf = () => {
     setMobileNavOpen(false);
     window.dispatchEvent(
-      new CustomEvent("pinkpong:open-chat", {
+      new CustomEvent("cashflow:open-chat", {
         detail: "What if my sales decrease by 20%?",
       })
     );
@@ -181,7 +181,7 @@ export function AppShell({ children }: AppShellProps) {
               <span className="h-2.5 w-2.5 rounded-full bg-white" />
             </span>
             <span className="text-base font-semibold tracking-tight text-slate-900">
-              Pink Pong
+              Cash-Flow Agent
             </span>
           </Link>
         </div>
@@ -201,7 +201,7 @@ export function AppShell({ children }: AppShellProps) {
                 <span className="flex h-7 w-7 items-center justify-center rounded-full bg-pink-600">
                   <span className="h-2 w-2 rounded-full bg-white" />
                 </span>
-                Pink Pong
+                Cash-Flow Agent
               </span>
               <button
                 type="button"

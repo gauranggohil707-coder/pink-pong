@@ -1,1 +1,1 @@
-"""Pink Pong AI CFO chatbot package."""
+"""Cash-Flow Agent AI CFO chatbot package."""

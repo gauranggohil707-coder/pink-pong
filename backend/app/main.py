@@ -32,11 +32,11 @@ def ensure_demo_owner(db: Session) -> User:
         return first_user
 
     demo_user = User(
-        email="demo@pinkpong.in",
+        email="demo@cashflowagent.in",
         full_name="Aarav Mehta",
-        business_name="Pink Pong Demo SME",
+        business_name="Cash-Flow Agent Demo SME",
         role="owner",
-        hashed_password=hash_password("PinkPongDemo#2026"),
+        hashed_password=hash_password("CashFlowDemo#2026"),
         failed_attempts=0,
         locked_until=None,
         created_at=utc_now_iso(),

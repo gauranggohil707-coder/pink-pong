@@ -43,8 +43,8 @@ export function DashboardPage() {
       const detail = (event as CustomEvent<string>).detail ?? "";
       setGlobalSearch(detail);
     };
-    window.addEventListener("pinkpong:search", onSearch);
-    return () => window.removeEventListener("pinkpong:search", onSearch);
+    window.addEventListener("cashflow:search", onSearch);
+    return () => window.removeEventListener("cashflow:search", onSearch);
   }, []);
 
   const forecastQuery = useQuery({

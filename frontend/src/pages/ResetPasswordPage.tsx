@@ -53,7 +53,7 @@ export function ResetPasswordPage() {
   return (
     <AuthLayout
       title="Choose a new password"
-      subtitle="Enter a strong password for your Pink Pong account."
+      subtitle="Enter a strong password for your Cash-Flow Agent account."
     >
       {successMsg ? (
         <div className="space-y-4">

@@ -112,7 +112,7 @@ export function SettingsPage() {
         </div>
 
         <p className="mt-2 text-sm text-slate-600">
-          Connect your Anthropic Claude API key so Pink Pong AI CFO can answer any custom
+          Connect your Anthropic Claude API key so Cash-Flow Agent AI CFO can answer any custom
           question with full reasoning grounded in your deterministic backend tools. Your key
           is stored strictly on the backend in <code className="text-xs">backend/.env</code>{" "}
           and never sent back to the browser.

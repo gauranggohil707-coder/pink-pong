@@ -80,7 +80,7 @@ describe("Phase A Frontend Auth", () => {
     renderWithRouter(["/dashboard"]);
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /Sign in to Pink Pong/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /Sign in to Cash-Flow Agent/i })).toBeInTheDocument();
     });
 
     // Inline email validation
@@ -146,7 +146,7 @@ describe("Phase A Frontend Auth", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /Log out/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole("heading", { name: /Sign in to Pink Pong/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /Sign in to Cash-Flow Agent/i })).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByLabelText(/Email address/i), {

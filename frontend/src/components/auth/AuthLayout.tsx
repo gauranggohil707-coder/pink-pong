@@ -19,10 +19,10 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
             </span>
             <div>
               <p className="text-lg font-semibold tracking-tight text-slate-900">
-                Pink Pong
+                Cash-Flow Agent
               </p>
               <p className="text-xs font-medium text-slate-500">
-                SME Cash Flow Agent
+                SME Cash Flow &amp; Receivables
               </p>
             </div>
           </div>
@@ -33,7 +33,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
             </h2>
             <p className="mt-3 text-base leading-relaxed text-slate-600">
               Forecast 30 to 90 days of receivables, spot late-paying invoices
-              with ML predictions, and ask Pink Pong AI CFO about your numbers.
+              with ML predictions, and ask Cash-Flow Agent AI CFO about your numbers.
             </p>
 
             <ul className="mt-8 space-y-4 text-sm text-slate-700">
@@ -69,7 +69,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
         </div>
 
         <p className="text-xs text-slate-400">
-          Pink Pong Financial Forecasting · Built for SME Owners
+          Cash-Flow Agent Financial Forecasting · Built for SME Owners
         </p>
       </aside>
 
@@ -81,8 +81,8 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
               <TrendingUp className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>
-              <p className="text-base font-semibold text-slate-900">Pink Pong</p>
-              <p className="text-xs text-slate-500">SME Cash Flow Agent</p>
+              <p className="text-base font-semibold text-slate-900">Cash-Flow Agent</p>
+              <p className="text-xs text-slate-500">SME Cash Flow &amp; Receivables</p>
             </div>
           </div>
 

@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # Auth & Security
     JWT_SECRET: str = Field(
-        default="dev-pink-pong-local-jwt-secret-change-in-production-32b"
+        default="dev-cash-flow-agent-local-jwt-secret-change-in-production-32b"
     )
     ACCESS_TOKEN_MINUTES: int = Field(default=15)
     REFRESH_TOKEN_DAYS: int = Field(default=7)

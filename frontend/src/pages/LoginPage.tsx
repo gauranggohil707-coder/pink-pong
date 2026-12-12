@@ -62,7 +62,7 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title="Sign in to Pink Pong"
+      title="Sign in to Cash-Flow Agent"
       subtitle="Enter your work email and password to access your cash flow dashboard."
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -170,7 +170,7 @@ export function LoginPage() {
         </button>
 
         <p className="pt-2 text-center text-sm text-slate-600">
-          New to Pink Pong?{" "}
+          New to Cash-Flow Agent?{" "}
           <Link
             to="/signup"
             className="rounded font-semibold text-pink-600 hover:text-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-600 focus:ring-offset-2"

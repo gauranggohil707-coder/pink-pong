@@ -335,7 +335,7 @@ def _build_templated_summary(
         elif tool == "get_overdue_invoices":
             parts.append(
                 f"You have **{res['overdue_count']}** overdue invoices totaling **{_format_inr(res['total_overdue_amount'])}** as of {res['as_of_date']}.\n\n"
-                f"**Recommendations:**\n1. Prioritize the oldest aging bucket first.\n2. Ask Pink Pong AI CFO to draft reminder emails for these customers."
+                f"**Recommendations:**\n1. Prioritize the oldest aging bucket first.\n2. Ask Cash-Flow Agent AI CFO to draft reminder emails for these customers."
             )
 
         elif tool == "get_outstanding_invoices":
@@ -435,7 +435,7 @@ def _fallback_select_tools(
     out_of_scope_markers = ("weather", "cricket", "movie", "recipe", "joke", "poem", "capital of")
     if any(m in text for m in out_of_scope_markers) and not has_finance:
         return [], (
-            "I'm Pink Pong AI CFO, focused on your business cash flow, invoices, and financial forecasts. "
+            "I'm Cash-Flow Agent AI CFO, focused on your business cash flow, invoices, and financial forecasts. "
             "I can't help with non-financial topics—try asking about your current cash position, 30-day forecast, or risky customers."
         )
 

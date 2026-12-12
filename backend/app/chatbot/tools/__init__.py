@@ -1,1 +1,1 @@
-"""Deterministic, read-only financial tools for Pink Pong AI CFO."""
+"""Deterministic, read-only financial tools for Cash-Flow Agent AI CFO."""

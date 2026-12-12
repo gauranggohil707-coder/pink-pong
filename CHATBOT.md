@@ -1,8 +1,8 @@
-# Pink Pong AI CFO Chatbot (`backend/app/chatbot/`)
+# Cash-Flow Agent AI CFO Chatbot (`backend/app/chatbot/`)
 
 ## Overview
 
-Pink Pong AI CFO is a deterministic, tool-grounded financial assistant scoped to the authenticated user (`get_current_user`). The LLM never invents or computes numbers—all values, charts, tables, and alerts are produced by pure-Python tools against read-only SQLite queries and the existing LightGBM forecasting pipeline.
+Cash-Flow Agent AI CFO is a deterministic, tool-grounded financial assistant scoped to the authenticated user (`get_current_user`). The LLM never invents or computes numbers—all values, charts, tables, and alerts are produced by pure-Python tools against read-only SQLite queries and the existing LightGBM forecasting pipeline.
 
 ```
 Chat UI (React) ─▶ POST /api/chat (auth + CSRF) ─▶ Orchestrator (FastAPI)

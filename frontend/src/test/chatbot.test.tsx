@@ -32,7 +32,7 @@ function renderChatWidget() {
   );
 }
 
-describe("Pink Pong AI CFO ChatWidget", () => {
+describe("Cash-Flow Agent AI CFO ChatWidget", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -127,12 +127,12 @@ describe("Pink Pong AI CFO ChatWidget", () => {
     renderChatWidget();
 
     const launcher = await screen.findByRole("button", {
-      name: /Open Pink Pong AI CFO chat/i,
+      name: /Open Cash-Flow Agent AI CFO chat/i,
     });
     fireEvent.click(launcher);
 
     expect(
-      await screen.findByRole("dialog", { name: /Pink Pong AI CFO chat/i })
+      await screen.findByRole("dialog", { name: /Cash-Flow Agent AI CFO chat/i })
     ).toBeInTheDocument();
 
     const suggestionBtn = await screen.findByRole("button", {
@@ -207,9 +207,9 @@ describe("Pink Pong AI CFO ChatWidget", () => {
     });
 
     renderChatWidget();
-    fireEvent.click(await screen.findByRole("button", { name: /Open Pink Pong AI CFO chat/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /Open Cash-Flow Agent AI CFO chat/i }));
 
-    const input = screen.getByLabelText(/Ask Pink Pong AI CFO/i);
+    const input = screen.getByLabelText(/Ask Cash-Flow Agent AI CFO/i);
     fireEvent.change(input, { target: { value: "Cash status?" } });
     fireEvent.click(screen.getByRole("button", { name: /Send message/i }));
 

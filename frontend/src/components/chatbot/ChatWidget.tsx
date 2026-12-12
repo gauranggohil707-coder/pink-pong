@@ -154,8 +154,8 @@ export function ChatWidget() {
         setInputValue(prompt);
       }
     };
-    window.addEventListener("pinkpong:open-chat", onOpenChat);
-    return () => window.removeEventListener("pinkpong:open-chat", onOpenChat);
+    window.addEventListener("cashflow:open-chat", onOpenChat);
+    return () => window.removeEventListener("cashflow:open-chat", onOpenChat);
   }, []);
 
   useEffect(() => {
@@ -251,7 +251,7 @@ export function ChatWidget() {
     }
     if (action.id === "generate_report") {
       const summary = [
-        `Pink Pong AI CFO Financial Summary (${user.business_name})`,
+        `Cash-Flow Agent AI CFO Financial Summary (${user.business_name})`,
         `Generated: ${new Date().toISOString()}`,
         `Sources: ${(msg?.data_sources || []).join(", ") || "dashboard"}`,
         "",
@@ -261,7 +261,7 @@ export function ChatWidget() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "pink-pong-cfo-report.txt";
+      a.download = "cash-flow-agent-cfo-report.txt";
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -280,18 +280,18 @@ export function ChatWidget() {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          aria-label="Open Pink Pong AI CFO chat"
+          aria-label="Open Cash-Flow Agent AI CFO chat"
           className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-pink-600 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-600 focus:ring-offset-2"
         >
           <MessageSquare className="h-5 w-5" aria-hidden="true" />
-          <span>Pink Pong AI CFO</span>
+          <span>Cash-Flow Agent AI CFO</span>
         </button>
       )}
 
       {isOpen && (
         <section
           role="dialog"
-          aria-label="Pink Pong AI CFO chat"
+          aria-label="Cash-Flow Agent AI CFO chat"
           className="fixed inset-0 z-50 flex flex-col bg-white shadow-2xl sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[640px] sm:w-[400px] sm:max-h-[calc(100vh-2.5rem)] sm:max-w-[calc(100vw-2.5rem)] sm:rounded-2xl sm:border sm:border-slate-200"
         >
           {/* Header */}
@@ -303,7 +303,7 @@ export function ChatWidget() {
               <div>
                 <div className="flex items-center gap-1.5">
                   <h2 className="text-sm font-semibold text-slate-900">
-                    Pink Pong AI CFO
+                    Cash-Flow Agent AI CFO
                   </h2>
                   <span
                     title="Online"
@@ -489,7 +489,7 @@ export function ChatWidget() {
             className="border-t border-slate-200 bg-white p-3"
           >
             <label htmlFor="ai-cfo-input" className="sr-only">
-              Ask Pink Pong AI CFO
+              Ask Cash-Flow Agent AI CFO
             </label>
             <div className="flex items-end gap-2">
               <textarea

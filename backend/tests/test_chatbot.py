@@ -1,4 +1,4 @@
-"""Comprehensive tests for Pink Pong AI CFO chatbot (Phase B & Phase C)."""
+"""Comprehensive tests for Cash-Flow Agent AI CFO chatbot (Phase B & Phase C)."""
 
 from datetime import date, timedelta
 from fastapi.testclient import TestClient

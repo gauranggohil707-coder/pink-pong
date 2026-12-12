@@ -1,4 +1,4 @@
-"""FastAPI router for Pink Pong AI CFO chatbot endpoints."""
+"""FastAPI router for Cash-Flow Agent AI CFO chatbot endpoints."""
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session

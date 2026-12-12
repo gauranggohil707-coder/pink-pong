@@ -106,7 +106,7 @@ For ML CLI & Python API details (`predict()`, retraining via `python -m src.trai
 
 ## Authentication
 
-Pink Pong protects all financial data endpoints (`/upload`, `/forecast`, `/invoices/risk`, `/alerts`, `/api/data/load-sample`) and `/api/chat/*` with httpOnly JWT cookies and double-submit CSRF tokens (`X-CSRF-Token`).
+Cash-Flow Agent protects all financial data endpoints (`/upload`, `/forecast`, `/invoices/risk`, `/alerts`, `/api/data/load-sample`) and `/api/chat/*` with httpOnly JWT cookies and double-submit CSRF tokens (`X-CSRF-Token`).
 
 ```
 Browser (credentials: include)
@@ -124,7 +124,7 @@ Browser (credentials: include)
 
 ### Creating the First User
 1. Start the backend (`uvicorn app.main:app --reload --port 8000`) and frontend (`npm run dev`).
-2. Visit **http://localhost:5173/signup** to register an **Owner** account (or sign in as the seeded local demo owner `demo@pinkpong.in` / `PinkPongDemo#2026`).
+2. Visit **http://localhost:5173/signup** to register an **Owner** account (or sign in as the seeded local demo owner `demo@cashflowagent.in` / `CashFlowDemo#2026`).
 3. New owners can upload CSVs on `/` or click **Load sample business data** on `/dashboard`.
 
 ### Protecting a New Backend Route
@@ -149,7 +149,7 @@ def write_example(
 
 ## AI CFO Chatbot
 
-Pink Pong AI CFO is a floating financial assistant visible when signed in. See **[CHATBOT.md](CHATBOT.md)** for full endpoint, tool, and UI block documentation.
+Cash-Flow Agent AI CFO is a floating financial assistant visible when signed in. See **[CHATBOT.md](CHATBOT.md)** for full endpoint, tool, and UI block documentation.
 
 ### Chatbot Environment Variables (`backend/.env`)
 - `ANTHROPIC_API_KEY` — your Anthropic API key (kept strictly server-side; deterministic keyword fallback runs when omitted)
