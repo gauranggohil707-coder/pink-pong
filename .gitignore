@@ -23,3 +23,13 @@ Thumbs.db
 /dataset.csv
 /app.py
 out.json
+
+# Backend SQLite database
+*.db
+*.sqlite3
+
+# Frontend / Node
+node_modules/
+dist/
+.env.local
+

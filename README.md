@@ -109,3 +109,29 @@ python -m src.train
 ```
 
 For full backend integration instructions (`load_model()`, `predict()`, input/output schemas, and error handling), see **[INTEGRATION.md](INTEGRATION.md)**.
+
+---
+
+## Full-Stack Application (`backend/` & `frontend/`)
+
+### Backend (`backend/` — FastAPI + SQLite)
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pytest -q
+uvicorn app.main:app --reload --port 8000
+```
+API docs: http://localhost:8000/docs
+
+### Frontend (`frontend/` — React 18 + TypeScript + Tailwind + Recharts)
+```powershell
+cd frontend
+npm install
+npm run test
+npm run build
+npm run dev
+```
+Frontend app: http://localhost:5173
+
