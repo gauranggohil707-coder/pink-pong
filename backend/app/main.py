@@ -11,7 +11,6 @@ from app.config import settings
 from app.database import models  # noqa: F401 - ensures ORM tables register on Base.metadata
 from app.database import repository
 from app.database.db import Base, SessionLocal, engine
-from app.mock_data import generate_seed_invoices, generate_seed_transactions
 from app.routes import alerts, forecast, health, invoices, upload
 from app.services import prediction_service
 
@@ -20,12 +19,11 @@ logger = logging.getLogger(__name__)
 
 
 def seed_database_if_empty(db: Session) -> None:
-    """Populate database with deterministic mock data when empty."""
+    """Populate database with the real dataset and LightGBM predictions when empty."""
     if repository.has_data(db):
         return
 
-    invoices_df = generate_seed_invoices()
-    transactions_df = generate_seed_transactions()
+    invoices_df, transactions_df, scheduled_inflows = prediction_service.load_seed_data()
 
     repository.save_invoices(db, invoices_df)
     repository.save_transactions(db, transactions_df)
@@ -33,9 +31,17 @@ def seed_database_if_empty(db: Session) -> None:
     predictions = prediction_service.predict_invoices(invoices_df)
     repository.replace_predictions(db, predictions)
 
-    forecast_data = prediction_service.forecast_cashflow(transactions_df, horizon_days=90)
+    forecast_data = prediction_service.forecast_cashflow(
+        transactions_df,
+        horizon_days=90,
+        scheduled_inflows=scheduled_inflows,
+        currency="USD",
+    )
     repository.replace_forecast(db, forecast_data)
-    logger.info("Seeded database with initial mock invoices and 90-day forecast.")
+    logger.info(
+        "Seeded database with %d real invoices and 90-day ML-backed forecast.",
+        len(invoices_df),
+    )
 
 
 @asynccontextmanager

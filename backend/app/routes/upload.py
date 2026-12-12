@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import JSONResponse
+import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.database import repository
@@ -28,7 +29,7 @@ async def upload_data(
     transactions: UploadFile = File(...),
     db: Session = Depends(get_db),
 ) -> UploadResponse | JSONResponse:
-    """Validate uploaded CSV files, store them, and compute predictions & forecast."""
+    """Validate uploaded CSV files, store them, and compute ML predictions & forecast."""
     invoices_bytes = await invoices.read()
     transactions_bytes = await transactions.read()
 
@@ -51,7 +52,30 @@ async def upload_data(
     predictions = prediction_service.predict_invoices(invoices_df)
     repository.replace_predictions(db, predictions)
 
-    forecast_data = prediction_service.forecast_cashflow(transactions_df, horizon_days=90)
+    # Aggregate ML-predicted collection inflows for unpaid invoices
+    pred_df = pd.DataFrame(predictions)
+    unpaid = invoices_df[invoices_df["paid_date"].isna()]
+    scheduled_inflows: dict[str, float] | None = None
+    if not unpaid.empty and not pred_df.empty:
+        merged = unpaid.merge(
+            pred_df[["invoice_id", "expected_pay_date"]],
+            on="invoice_id",
+            how="left",
+        )
+        grouped = merged.groupby("expected_pay_date")["amount"].sum().to_dict()
+        scheduled_inflows = {str(k): float(v) for k, v in grouped.items()}
+
+    dominant_currency = (
+        str(invoices_df["currency"].mode().iloc[0])
+        if "currency" in invoices_df.columns and not invoices_df.empty
+        else "USD"
+    )
+    forecast_data = prediction_service.forecast_cashflow(
+        transactions_df,
+        horizon_days=90,
+        scheduled_inflows=scheduled_inflows,
+        currency=dominant_currency,
+    )
     repository.replace_forecast(db, forecast_data)
 
     return UploadResponse(

@@ -2,6 +2,7 @@
 
 from datetime import datetime
 import io
+import re
 import pandas as pd
 
 
@@ -14,6 +15,21 @@ REQUIRED_INVOICE_COLUMNS = [
     "amount",
     "payment_terms_days",
     "type",
+]
+
+RAW_DATASET_INVOICE_COLUMNS = [
+    "business_code",
+    "cust_number",
+    "name_customer",
+    "buisness_year",
+    "posting_date",
+    "document_create_date",
+    "due_in_date",
+    "invoice_currency",
+    "document type",
+    "total_open_amount",
+    "baseline_create_date",
+    "cust_payment_terms",
 ]
 
 REQUIRED_TRANSACTION_COLUMNS = [
@@ -38,7 +54,10 @@ def _parse_iso_date(value: object) -> str | None:
     text = str(value).strip()
     if not text or text.lower() == "nan":
         return None
-    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%Y/%m/%d"):
+    # Strip trailing time or .0 on yyyymmdd floats
+    if re.fullmatch(r"\d{8}\.0+", text):
+        text = text.split(".", 1)[0]
+    for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%Y%m%d", "%d-%m-%Y", "%Y/%m/%d"):
         try:
             return datetime.strptime(text, fmt).date().isoformat()
         except ValueError:
@@ -64,31 +83,113 @@ def _read_csv_bytes(raw_bytes: bytes, filename: str) -> pd.DataFrame:
     return df
 
 
-def validate_invoices_csv(raw_bytes: bytes, filename: str = "invoices.csv") -> pd.DataFrame:
-    """Validate invoices CSV bytes and return a normalized DataFrame."""
-    df = _read_csv_bytes(raw_bytes, filename)
+def _validate_raw_dataset_invoices_csv(df: pd.DataFrame, filename: str) -> pd.DataFrame:
+    """Validate and normalize raw dataset.csv-schema invoice uploads."""
+    df = df.drop_duplicates().reset_index(drop=True)
     errors: list[str] = []
+    normalized_rows: list[dict] = []
+    seen_ids: set[str] = set()
 
+    for idx, row in df.iterrows():
+        row_num = idx + 2
+        raw_inv_id = str(row.get("invoice_id", "")).strip()
+        raw_doc_id = str(row.get("doc_id", "")).strip()
+        if raw_inv_id and raw_inv_id.lower() != "nan":
+            inv_id = f"INV-{raw_inv_id.split('.')[0]}"
+        elif raw_doc_id and raw_doc_id.lower() != "nan":
+            inv_id = f"DOC-{raw_doc_id.split('.')[0]}"
+        else:
+            inv_id = f"ROW-{row_num}"
+
+        if inv_id in seen_ids:
+            continue
+        seen_ids.add(inv_id)
+
+        cust_number = str(row["cust_number"]).strip()
+        name_customer = str(row["name_customer"]).strip()
+        posting_dt = _parse_iso_date(row["posting_date"])
+        due_dt = _parse_iso_date(row["due_in_date"])
+        base_dt = _parse_iso_date(row["baseline_create_date"])
+        clear_dt = _parse_iso_date(row.get("clear_date", "")) if str(row.get("clear_date", "")).strip() else None
+
+        if not cust_number:
+            errors.append(f"Row {row_num}: cust_number is required")
+        if not name_customer:
+            errors.append(f"Row {row_num}: name_customer is required")
+        if not posting_dt:
+            errors.append(f"Row {row_num}: posting_date must be a valid date")
+        if not due_dt:
+            errors.append(f"Row {row_num}: due_in_date must be a valid yyyymmdd date")
+        if not base_dt:
+            errors.append(f"Row {row_num}: baseline_create_date must be a valid yyyymmdd date")
+
+        amount = 0.0
+        try:
+            amount = float(str(row["total_open_amount"]).strip())
+            if amount <= 0:
+                errors.append(f"Row {row_num}: total_open_amount must be > 0")
+        except ValueError:
+            errors.append(f"Row {row_num}: total_open_amount must be a number")
+
+        if len(errors) >= 20:
+            break
+
+        terms_days = 0
+        if due_dt and base_dt:
+            terms_days = max(
+                0,
+                (datetime.strptime(due_dt, "%Y-%m-%d") - datetime.strptime(base_dt, "%Y-%m-%d")).days,
+            )
+
+        normalized_rows.append(
+            {
+                "invoice_id": inv_id,
+                "customer_id": cust_number,
+                "customer_name": name_customer,
+                "invoice_date": posting_dt or "",
+                "due_date": due_dt or "",
+                "paid_date": clear_dt,
+                "amount": amount,
+                "currency": str(row.get("invoice_currency") or "USD").strip().upper() or "USD",
+                "payment_terms_days": terms_days,
+                "type": str(row.get("document type") or "RV").strip() or "RV",
+                "cust_payment_terms": str(row.get("cust_payment_terms") or "").strip(),
+            }
+        )
+
+    if errors:
+        raise CsvValidationError(f"Invalid {filename}", errors)
+    return pd.DataFrame(normalized_rows)
+
+
+def validate_invoices_csv(raw_bytes: bytes, filename: str = "invoices.csv") -> pd.DataFrame:
+    """Validate invoices CSV bytes (standard or raw dataset.csv schema) and normalize."""
+    df = _read_csv_bytes(raw_bytes, filename)
+
+    if all(col in df.columns for col in RAW_DATASET_INVOICE_COLUMNS):
+        return _validate_raw_dataset_invoices_csv(df, filename)
+
+    errors: list[str] = []
     missing = [col for col in REQUIRED_INVOICE_COLUMNS if col not in df.columns]
     if missing:
         for col in missing:
             errors.append(f"Missing column: {col}")
         raise CsvValidationError(f"Invalid {filename}", errors)
 
-    # Drop duplicate invoice_id rows, keeping the first occurrence
     df["invoice_id"] = df["invoice_id"].astype(str).str.strip()
     df = df.drop_duplicates(subset=["invoice_id"], keep="first").reset_index(drop=True)
 
     normalized_rows: list[dict] = []
     has_paid_date_col = "paid_date" in df.columns
     has_currency_col = "currency" in df.columns
+    has_terms_code_col = "cust_payment_terms" in df.columns
 
     for idx, row in df.iterrows():
-        row_num = idx + 2  # 1-based CSV line including header
+        row_num = idx + 2
         invoice_id = str(row["invoice_id"]).strip()
         customer_id = str(row["customer_id"]).strip()
         customer_name = str(row["customer_name"]).strip()
-        inv_type = str(row["type"]).strip() or "B2B"
+        inv_type = str(row["type"]).strip() or "RV"
 
         if not invoice_id:
             errors.append(f"Row {row_num}: invoice_id is required")
@@ -129,25 +230,30 @@ def validate_invoices_csv(raw_bytes: bytes, filename: str = "invoices.csv") -> p
         except ValueError:
             errors.append(f"Row {row_num}: payment_terms_days must be an integer")
 
-        currency = str(row["currency"]).strip().upper() if has_currency_col and str(row["currency"]).strip() else "INR"
+        currency = (
+            str(row["currency"]).strip().upper()
+            if has_currency_col and str(row["currency"]).strip()
+            else "USD"
+        )
 
         if len(errors) >= 20:
             break
 
-        normalized_rows.append(
-            {
-                "invoice_id": invoice_id,
-                "customer_id": customer_id,
-                "customer_name": customer_name,
-                "invoice_date": invoice_date or "",
-                "due_date": due_date or "",
-                "paid_date": paid_date,
-                "amount": amount,
-                "currency": currency,
-                "payment_terms_days": terms,
-                "type": inv_type,
-            }
-        )
+        item = {
+            "invoice_id": invoice_id,
+            "customer_id": customer_id,
+            "customer_name": customer_name,
+            "invoice_date": invoice_date or "",
+            "due_date": due_date or "",
+            "paid_date": paid_date,
+            "amount": amount,
+            "currency": currency,
+            "payment_terms_days": terms,
+            "type": inv_type,
+        }
+        if has_terms_code_col and str(row["cust_payment_terms"]).strip():
+            item["cust_payment_terms"] = str(row["cust_payment_terms"]).strip()
+        normalized_rows.append(item)
 
     if errors:
         raise CsvValidationError(f"Invalid {filename}", errors)

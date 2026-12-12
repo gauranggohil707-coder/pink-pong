@@ -21,6 +21,7 @@ export interface InvoiceRisk {
   invoice_id: string;
   customer: string;
   amount: number;
+  currency?: string;
   late_probability: number;
   expected_pay_date: string;
   suggestion: string;

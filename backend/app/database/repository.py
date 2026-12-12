@@ -39,7 +39,7 @@ def save_invoices(db: Session, df: pd.DataFrame) -> int:
                 else str(row.get("paid_date")).strip()
             ),
             amount=float(row["amount"]),
-            currency=str(row.get("currency") or "INR"),
+            currency=str(row.get("currency") or "USD"),
             payment_terms_days=int(row["payment_terms_days"]),
             type=str(row["type"]),
             uploaded_at=now,
@@ -142,6 +142,7 @@ def get_invoices_risk(db: Session, limit: int = 50, sort_by_risk: bool = True) -
             "invoice_id": inv.invoice_id,
             "customer": inv.customer_name,
             "amount": inv.amount,
+            "currency": inv.currency,
             "late_probability": pred.late_probability,
             "expected_pay_date": pred.expected_pay_date,
             "suggestion": pred.suggestion,

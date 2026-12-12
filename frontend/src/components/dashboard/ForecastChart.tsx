@@ -10,7 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { LineChart } from "lucide-react";
-import { formatDate, formatINR, formatINRCompact } from "../../lib/format";
+import { formatCurrency, formatCurrencyCompact, formatDate } from "../../lib/format";
 import type { Alert, ForecastPoint } from "../../types";
 import { EmptyState } from "../common/EmptyState";
 import { ChartCardSkeleton } from "../common/Skeleton";
@@ -31,7 +31,7 @@ function extractShortfallThreshold(alerts: Alert[]): number | null {
   if (!shortfallAlert) {
     return null;
   }
-  const match = shortfallAlert.message.match(/₹\s*([\d,]+)/);
+  const match = shortfallAlert.message.match(/(?:\$|₹)\s*([\d,]+)/);
   if (!match) {
     return null;
   }
@@ -68,13 +68,13 @@ function CustomForecastTooltip({ active, payload }: CustomTooltipProps) {
               isNegative ? "text-red-600" : "text-indigo-700"
             }`}
           >
-            {formatINR(point.predicted_balance)}
+            {formatCurrency(point.predicted_balance)}
           </span>
         </p>
         <p className="flex items-center justify-between gap-4">
           <span className="text-slate-500">Range</span>
           <span className="tabular-nums text-slate-700">
-            {formatINR(point.lower)} – {formatINR(point.upper)}
+            {formatCurrency(point.lower)} – {formatCurrency(point.upper)}
           </span>
         </p>
       </div>
@@ -156,7 +156,7 @@ export function ForecastChart({
               minTickGap={28}
             />
             <YAxis
-              tickFormatter={(val: number) => formatINRCompact(val)}
+              tickFormatter={(val: number) => formatCurrencyCompact(val)}
               tick={{ fontSize: 12, fill: "#64748b" }}
               tickLine={false}
               axisLine={false}
@@ -177,7 +177,7 @@ export function ForecastChart({
                 stroke="#dc2626"
                 strokeDasharray="4 4"
                 label={{
-                  value: `Shortfall (${formatINRCompact(shortfallThreshold)})`,
+                  value: `Shortfall (${formatCurrencyCompact(shortfallThreshold)})`,
                   position: "insideTopRight",
                   fill: "#dc2626",
                   fontSize: 11,

@@ -35,6 +35,7 @@ def test_invoices_risk_only_unpaid_and_sorted_desc(
             "invoice_id",
             "customer",
             "amount",
+            "currency",
             "late_probability",
             "expected_pay_date",
             "suggestion",

@@ -137,7 +137,7 @@ export function UploadPage() {
             to="/dashboard"
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-medium text-indigo-600 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2"
           >
-            <span>View dashboard with sample data</span>
+            <span>View dashboard with dataset</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

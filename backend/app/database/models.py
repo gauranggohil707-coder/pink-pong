@@ -22,7 +22,7 @@ class Invoice(Base):
     due_date: Mapped[str] = mapped_column(String(10), nullable=False)
     paid_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
     amount: Mapped[float] = mapped_column(Float, nullable=False)
-    currency: Mapped[str] = mapped_column(String(16), nullable=False, default="INR")
+    currency: Mapped[str] = mapped_column(String(16), nullable=False, default="USD")
     payment_terms_days: Mapped[int] = mapped_column(Integer, nullable=False)
     type: Mapped[str] = mapped_column(String(64), nullable=False)
     uploaded_at: Mapped[str] = mapped_column(String(32), nullable=False)

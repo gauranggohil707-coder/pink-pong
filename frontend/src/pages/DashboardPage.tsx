@@ -20,7 +20,7 @@ import { KpiCard } from "../components/dashboard/KpiCard";
 import { RiskTable } from "../components/dashboard/RiskTable";
 import { getForecast, getInvoiceRisk } from "../lib/api";
 import { ApiError, getFriendlyErrorMessage } from "../lib/errors";
-import { formatDate, formatINR } from "../lib/format";
+import { formatCurrency, formatDate } from "../lib/format";
 
 export function DashboardPage() {
   const [horizon, setHorizon] = useState<HorizonDays>(30);
@@ -85,6 +85,9 @@ export function DashboardPage() {
   const primaryShortfallAlert = alerts.find(
     (a) => a.type === "critical" || a.type === "shortfall"
   );
+  const thresholdMatch = primaryShortfallAlert?.message.match(/(?:\$|₹)\s*([\d,]+)/);
+  const bufferThreshold = thresholdMatch ? Number(thresholdMatch[1].replace(/,/g, "")) : 50000;
+  const isLowBuffer = lastPoint ? lastPoint.predicted_balance < bufferThreshold : false;
 
   const topError = forecastQuery.error ?? invoicesQuery.error;
 
@@ -138,19 +141,19 @@ export function DashboardPage() {
         ) : lastPoint ? (
           <KpiCard
             label={`Balance in ${horizon} days`}
-            value={formatINR(lastPoint.predicted_balance)}
+            value={formatCurrency(lastPoint.predicted_balance)}
             valueTone={lastPoint.predicted_balance < 0 ? "negative" : "default"}
-            subtext={`${formatINR(lastPoint.lower)} – ${formatINR(lastPoint.upper)}`}
-            statusTone={lastPoint.predicted_balance < 50000 ? "warning" : "healthy"}
+            subtext={`${formatCurrency(lastPoint.lower)} – ${formatCurrency(lastPoint.upper)}`}
+            statusTone={isLowBuffer ? "warning" : "healthy"}
             statusIcon={
-              lastPoint.predicted_balance < 50000 ? (
+              isLowBuffer ? (
                 <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               )
             }
             statusLabel={
-              lastPoint.predicted_balance < 50000 ? "Low buffer" : "Healthy"
+              isLowBuffer ? "Low buffer" : "Healthy"
             }
           />
         ) : (
@@ -167,7 +170,7 @@ export function DashboardPage() {
           <KpiCard
             label="Invoices at risk"
             value={String(highRiskInvoices.length)}
-            subtext={`${formatINR(atRiskTotalAmount)} total across late invoices`}
+            subtext={`${formatCurrency(atRiskTotalAmount)} total across late invoices`}
             statusTone={highRiskInvoices.length > 0 ? "warning" : "healthy"}
             statusIcon={
               highRiskInvoices.length > 0 ? (

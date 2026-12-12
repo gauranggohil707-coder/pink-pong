@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = Field(
         default=f"sqlite:///{DEFAULT_DB_PATH.as_posix()}"
     )
-    USE_REAL_MODEL: bool = Field(default=False)
+    USE_REAL_MODEL: bool = Field(default=True)
     CORS_ORIGINS: list[str] = Field(
         default=["http://localhost:5173", "http://127.0.0.1:5173"]
     )

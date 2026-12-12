@@ -33,6 +33,7 @@ class InvoiceRisk(BaseModel):
     invoice_id: str
     customer: str
     amount: float
+    currency: str = "USD"
     late_probability: float = Field(ge=0.0, le=1.0)
     expected_pay_date: str
     suggestion: str
