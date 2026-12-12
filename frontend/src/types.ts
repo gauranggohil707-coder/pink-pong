@@ -98,3 +98,46 @@ export interface ChatHistoryResponse {
   session_id: string;
   messages: ChatHistoryItem[];
 }
+
+export interface RiskyCustomerSummary {
+  customer: string;
+  open_invoices: number;
+  open_amount: number;
+  at_risk_amount: number;
+  max_late_probability: number;
+  avg_expected_days_late: number;
+  suggestion: string;
+}
+
+export interface AgeingBucket {
+  bucket: string;
+  amount: number;
+  count: number;
+}
+
+export interface DashboardSummary {
+  as_of_date: string;
+  current_cash: number;
+  last_30d_net: number | null;
+  prior_30d_net: number | null;
+  cash_change_pct: number | null;
+  expected_collections_30d: number;
+  expected_collections_count: number;
+  overdue_amount: number;
+  overdue_count: number;
+  day_zero: {
+    runs_out_in_window: boolean;
+    day_zero_date: string | null;
+    min_balance: number;
+    min_balance_date: string | null;
+  };
+  top_risky_customers: RiskyCustomerSummary[];
+  invoice_ageing: AgeingBucket[];
+  total_open_receivables: number;
+}
+
+export interface SettingsStatus {
+  claude_configured: boolean;
+  provider: string;
+  model: string;
+}

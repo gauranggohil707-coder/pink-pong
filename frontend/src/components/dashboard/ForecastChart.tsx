@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   Area,
   CartesianGrid,
@@ -19,6 +20,7 @@ interface ForecastChartProps {
   forecast: ForecastPoint[];
   alerts: Alert[];
   isLoading?: boolean;
+  headerRight?: ReactNode;
 }
 
 interface ChartDatum extends ForecastPoint {
@@ -62,17 +64,17 @@ function CustomForecastTooltip({ active, payload }: CustomTooltipProps) {
       <p className="font-semibold text-slate-900">{formatDate(point.date)}</p>
       <div className="mt-2 space-y-1">
         <p className="flex items-center justify-between gap-4">
-          <span className="text-slate-500">Predicted balance</span>
+          <span className="text-slate-500">Forecast balance</span>
           <span
             className={`font-semibold tabular-nums ${
-              isNegative ? "text-red-600" : "text-indigo-700"
+              isNegative ? "text-red-600" : "text-pink-600"
             }`}
           >
             {formatINR(point.predicted_balance)}
           </span>
         </p>
         <p className="flex items-center justify-between gap-4">
-          <span className="text-slate-500">Range</span>
+          <span className="text-slate-500">Confidence band</span>
           <span className="tabular-nums text-slate-700">
             {formatINR(point.lower)} – {formatINR(point.upper)}
           </span>
@@ -86,6 +88,7 @@ export function ForecastChart({
   forecast,
   alerts,
   isLoading,
+  headerRight,
 }: ForecastChartProps) {
   if (isLoading) {
     return <ChartCardSkeleton />;
@@ -111,37 +114,29 @@ export function ForecastChart({
 
   return (
     <section
+      id="forecast-section"
       aria-labelledby="forecast-chart-heading"
       className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2
             id="forecast-chart-heading"
             className="text-base font-semibold text-slate-900"
           >
-            Projected cash balance
+            Cash Flow Forecast
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Daily expected balance with confidence band.
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+            Projected closing balance with confidence band
           </p>
         </div>
-        <div className="flex items-center gap-4 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-0.5 w-4 bg-indigo-600" aria-hidden="true" />
-            Predicted
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="h-2.5 w-4 rounded-sm bg-indigo-100"
-              aria-hidden="true"
-            />
-            Range
-          </span>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {headerRight}
         </div>
       </div>
 
-      <div className="mt-5 h-72 w-full sm:h-80">
+      <div className="mt-5 h-72 w-full sm:h-72">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={chartData}
@@ -160,15 +155,15 @@ export function ForecastChart({
               tick={{ fontSize: 12, fill: "#64748b" }}
               tickLine={false}
               axisLine={false}
-              width={72}
+              width={64}
             />
             <Tooltip content={<CustomForecastTooltip />} />
             <Area
               type="monotone"
               dataKey="range"
               stroke="none"
-              fill="#e0e7ff"
-              fillOpacity={0.6}
+              fill="#fbcfe8"
+              fillOpacity={0.55}
               isAnimationActive={false}
             />
             {shortfallThreshold !== null && (
@@ -187,14 +182,25 @@ export function ForecastChart({
             <Line
               type="monotone"
               dataKey="predicted_balance"
-              stroke="#4f46e5"
+              stroke="#db2777"
               strokeWidth={2.5}
               dot={false}
-              activeDot={{ r: 5, fill: "#4f46e5", stroke: "#ffffff", strokeWidth: 2 }}
+              activeDot={{ r: 5, fill: "#db2777", stroke: "#ffffff", strokeWidth: 2 }}
               isAnimationActive={false}
             />
           </ComposedChart>
         </ResponsiveContainer>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-5 border-t border-slate-100 pt-3 text-xs text-slate-500">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-0.5 w-4 bg-pink-600" aria-hidden="true" />
+          Forecast balance
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-4 rounded-sm bg-pink-200" aria-hidden="true" />
+          Confidence band
+        </span>
       </div>
     </section>
   );

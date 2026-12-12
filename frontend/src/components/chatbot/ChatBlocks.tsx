@@ -292,8 +292,8 @@ export function ChatBlocks({ blocks }: { blocks: UIBlock[] }) {
                       type="monotone"
                       dataKey="range"
                       stroke="none"
-                      fill="#e0e7ff"
-                      fillOpacity={0.6}
+                      fill="#fbcfe8"
+                      fillOpacity={0.55}
                       isAnimationActive={false}
                     />
                     {threshold && (
@@ -302,7 +302,7 @@ export function ChatBlocks({ blocks }: { blocks: UIBlock[] }) {
                     <Line
                       type="monotone"
                       dataKey="predicted_balance"
-                      stroke="#4f46e5"
+                      stroke="#db2777"
                       strokeWidth={2}
                       dot={false}
                       isAnimationActive={false}
@@ -359,7 +359,7 @@ export function ChatBlocks({ blocks }: { blocks: UIBlock[] }) {
                       type="monotone"
                       dataKey="simulated"
                       name="Simulated"
-                      stroke="#4f46e5"
+                      stroke="#db2777"
                       strokeWidth={2}
                       dot={false}
                       isAnimationActive={false}
@@ -397,7 +397,7 @@ export function ChatBlocks({ blocks }: { blocks: UIBlock[] }) {
                         typeof val === "number" ? formatINR(val) : String(val)
                       }
                     />
-                    <Bar dataKey={yKey} fill="#4f46e5" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey={yKey} fill="#db2777" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

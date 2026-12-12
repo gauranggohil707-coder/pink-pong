@@ -18,7 +18,7 @@ from app.config import settings
 from app.database import models  # noqa: F401 - ensures ORM tables register on Base.metadata
 from app.database import repository
 from app.database.db import SessionLocal, engine, ensure_schema_migrated
-from app.routes import alerts, forecast, health, invoices, upload
+from app.routes import alerts, dashboard, forecast, health, invoices, settings as settings_route, upload
 from app.services import prediction_service
 
 
@@ -115,6 +115,8 @@ def create_app() -> FastAPI:
     application.include_router(health.router)
     application.include_router(auth_router)
     application.include_router(chatbot_router)
+    application.include_router(settings_route.router)
+    application.include_router(dashboard.router)
     application.include_router(upload.router)
     application.include_router(forecast.router)
     application.include_router(invoices.router)

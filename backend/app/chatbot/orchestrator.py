@@ -508,6 +508,20 @@ def _fallback_select_tools(
     if any(k in text for k in ("cash position", "current cash", "current balance", "cash", "paisa", "balance")):
         return [("get_cash_position", {})], None
 
+    # Broad open-ended business/financial questions ("how is my business doing", "summary", "advice", "working capital", etc.)
+    broad_finance_markers = (
+        "summary", "overview", "health", "status", "advice", "recommend", "improve",
+        "suggest", "report", "business", "company", "profit", "working capital",
+        "revenue", "sales", "liquidity", "kaisa", "haal", "bata", "karna chahiye",
+    )
+    if any(k in text for k in broad_finance_markers) or len(text.split()) >= 4:
+        return [
+            ("get_cash_position", {}),
+            ("get_cashflow_forecast", {"days": 30}),
+            ("get_risky_customers", {"limit": 5}),
+            ("get_financial_alerts", {}),
+        ], None
+
     return [], (
         "Could you clarify what you'd like to check? You can ask about your current cash position, "
         "30-day forecast, risky customers, overdue invoices, expected collections, or run a what-if simulation."

@@ -147,6 +147,18 @@ export function ChatWidget() {
   }, [messages, isOpen, isSending]);
 
   useEffect(() => {
+    const onOpenChat = (event: Event) => {
+      const prompt = (event as CustomEvent<string>).detail;
+      setIsOpen(true);
+      if (prompt) {
+        setInputValue(prompt);
+      }
+    };
+    window.addEventListener("pinkpong:open-chat", onOpenChat);
+    return () => window.removeEventListener("pinkpong:open-chat", onOpenChat);
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
         setIsOpen(false);
@@ -269,7 +281,7 @@ export function ChatWidget() {
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Open Pink Pong AI CFO chat"
-          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2"
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-pink-600 px-4 py-3 text-sm font-semibold text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-600 focus:ring-offset-2"
         >
           <MessageSquare className="h-5 w-5" aria-hidden="true" />
           <span>Pink Pong AI CFO</span>
@@ -285,7 +297,7 @@ export function ChatWidget() {
           {/* Header */}
           <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pink-600 text-white">
                 <Bot className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
@@ -389,7 +401,7 @@ export function ChatWidget() {
                 <div
                   className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 shadow-sm ${
                     msg.role === "user"
-                      ? "bg-indigo-600 text-white"
+                      ? "bg-pink-600 text-white"
                       : "border border-slate-200 bg-white text-slate-900"
                   }`}
                 >
@@ -494,7 +506,7 @@ export function ChatWidget() {
                 type="submit"
                 disabled={isSending || !inputValue.trim()}
                 aria-label="Send message"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-indigo-300"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-pink-600 text-white hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-600 focus:ring-offset-1 disabled:cursor-not-allowed disabled:bg-pink-300"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
               </button>

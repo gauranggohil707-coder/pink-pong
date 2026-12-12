@@ -14,7 +14,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
       <aside className="hidden flex-col justify-between border-r border-slate-200 bg-white px-12 py-12 lg:flex">
         <div>
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-600 text-white shadow-sm">
               <TrendingUp className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
@@ -39,7 +39,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
             <ul className="mt-8 space-y-4 text-sm text-slate-700">
               <li className="flex items-start gap-3">
                 <CheckCircle2
-                  className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-pink-600"
                   aria-hidden="true"
                 />
                 <span>
@@ -48,7 +48,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
               </li>
               <li className="flex items-start gap-3">
                 <CheckCircle2
-                  className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-pink-600"
                   aria-hidden="true"
                 />
                 <span>
@@ -57,7 +57,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
               </li>
               <li className="flex items-start gap-3">
                 <ShieldCheck
-                  className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-pink-600"
                   aria-hidden="true"
                 />
                 <span>
@@ -77,7 +77,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
       <main className="flex min-h-screen flex-col items-center justify-center px-4 py-10 sm:px-6 lg:px-12">
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-600 text-white">
               <TrendingUp className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>

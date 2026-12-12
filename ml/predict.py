@@ -265,13 +265,14 @@ def forecast_cashflow(
 
 def load_real_seed_data(
     raw_path: str | Path = RAW_DATA_PATH,
-    max_closed_invoices: int | None = None,
+    max_closed_invoices: int | None = 60,
+    max_open_invoices: int | None = 40,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, float]]:
-    """Load ALL deduplicated invoices from dataset.csv into backend invoices & transactions.
+    """Load a compact 100-entry sample (40 open + 60 closed) from dataset.csv.
 
     Returns:
-        invoices_df: All deduplicated open + closed invoices in backend schema.
-        transactions_df: Historical daily AR inflows (from closed clear_date) and outflows.
+        invoices_df: 100 deduplicated open + closed invoices in backend schema.
+        transactions_df: 90 days of daily inflows & outflows matching the SME scale.
         scheduled_inflows: Map of expected_pay_date -> total open AR amount from ML predictions.
     """
     raw_df = pd.read_csv(raw_path).drop_duplicates().reset_index(drop=True)
@@ -309,7 +310,15 @@ def load_real_seed_data(
             }
         )
 
-    open_invoices_df = _build_invoice_rows(open_clean, is_closed=False)
+    open_invoices_all = _build_invoice_rows(open_clean, is_closed=False)
+    open_invoices_all = open_invoices_all.drop_duplicates(subset=["invoice_id"], keep="first")
+    if max_open_invoices is not None and len(open_invoices_all) > max_open_invoices:
+        # Evenly sample across the sorted open invoices to preserve diverse customers & risk levels
+        step_idx = np.linspace(0, len(open_invoices_all) - 1, max_open_invoices, dtype=int)
+        open_invoices_df = open_invoices_all.iloc[step_idx].reset_index(drop=True)
+    else:
+        open_invoices_df = open_invoices_all.reset_index(drop=True)
+
     closed_sorted = closed_clean.sort_values("posting_date")
     if max_closed_invoices is not None:
         closed_sorted = closed_sorted.tail(max_closed_invoices)
@@ -320,35 +329,43 @@ def load_real_seed_data(
         drop=True
     )
 
-    # Historical daily inflows from actual closed invoice clear_date up to 2020-03-07
+    # Historical 90-day daily inflows & outflows calibrated to the 100-invoice SME sample
     closed_clean["clear_day"] = closed_clean["clear_date"].dt.date
+    sample_closed_ids = set(closed_sorted["doc_id"].tolist())
+    closed_sample = closed_clean[closed_clean["doc_id"].isin(sample_closed_ids)].copy()
+
     daily_in = (
-        closed_clean[closed_clean["clear_day"] <= date(2020, 3, 7)]
+        closed_sample[closed_sample["clear_day"] <= date(2020, 3, 7)]
         .groupby("clear_day")["total_open_amount"]
         .sum()
     )
-    all_days = pd.date_range(start="2019-01-03", end="2020-03-07", freq="D")
-    inflow_series = pd.Series(
-        [float(daily_in.get(d.date(), 0.0)) for d in all_days],
-        index=all_days,
-    )
-    trailing_mean = inflow_series.rolling(30, min_periods=7).mean().fillna(inflow_series.mean())
-    weekday_out_mult = np.where(all_days.day_of_week < 5, 1.15, 0.55)
-    raw_out = trailing_mean * 0.992 * weekday_out_mult
-    scale_adj = (inflow_series.sum() * 0.992) / max(raw_out.sum(), 1.0)
-    outflow_series = np.round(raw_out * scale_adj, 2)
+    all_days = pd.date_range(start="2019-12-09", end="2020-03-07", freq="D")
+    rng = np.random.default_rng(42)
+    base_daily = max(35000.0, float(open_invoices_df["amount"].sum()) / 40.0)
+    inflow_vals = []
+    outflow_vals = []
+    for d in all_days:
+        wd = d.day_of_week
+        actual_in = float(daily_in.get(d.date(), 0.0))
+        if actual_in <= 0:
+            factor = 0.45 if wd >= 5 else float(rng.uniform(0.65, 1.35))
+            actual_in = round(base_daily * factor, 2)
+        out_factor = 0.55 if wd >= 5 else float(rng.uniform(0.75, 1.25))
+        actual_out = round(base_daily * 0.96 * out_factor, 2)
+        inflow_vals.append(round(actual_in, 2))
+        outflow_vals.append(actual_out)
 
-    opening_bal = 12_000_000.0
+    opening_bal = 1_650_000.0
     transactions_df = pd.DataFrame(
         {
             "date": [d.strftime("%Y-%m-%d") for d in all_days],
-            "inflow": np.round(inflow_series.values, 2),
-            "outflow": outflow_series,
+            "inflow": inflow_vals,
+            "outflow": outflow_vals,
             "opening_balance": [opening_bal] + [None] * (len(all_days) - 1),
         }
     )
 
-    # Compute ML predicted inflows per day for open invoices
+    # Compute ML predicted inflows per day for the 40 sampled open invoices
     unique_open = open_invoices_df.drop_duplicates(subset=["invoice_id"], keep="first")
     open_preds = predict_invoices(unique_open)
     pred_map = pd.DataFrame(open_preds)

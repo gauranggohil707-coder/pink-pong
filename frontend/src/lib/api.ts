@@ -4,8 +4,10 @@ import type {
   AuthResponse,
   ChatHistoryResponse,
   ChatResponse,
+  DashboardSummary,
   ForecastResponse,
   InvoiceRisk,
+  SettingsStatus,
   UploadResponse,
   User,
   UserRole,
@@ -273,4 +275,20 @@ export async function clearChatSession(sessionId: string): Promise<{ status: str
     `/api/chat/session/${encodeURIComponent(sessionId)}`,
     { method: "DELETE" }
   );
+}
+
+export async function getDashboardSummary(): Promise<DashboardSummary> {
+  return requestJson<DashboardSummary>("/api/dashboard/summary");
+}
+
+export async function getSettingsStatus(): Promise<SettingsStatus> {
+  return requestJson<SettingsStatus>("/api/settings/status");
+}
+
+export async function saveClaudeKey(apiKey: string): Promise<SettingsStatus> {
+  return requestJson<SettingsStatus>("/api/settings/claude-key", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ api_key: apiKey }),
+  });
 }
