@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import repository
 from app.database.db import get_db
 from app.schemas import ForecastResponse
+from app.services import prediction_service
 
 
 router = APIRouter(tags=["forecast"])
@@ -20,4 +21,18 @@ def get_forecast(
     data = repository.get_forecast(db, days=days)
     if data is None:
         raise HTTPException(status_code=404, detail="Upload data first")
+
+    # If stored forecast has fewer points than requested (e.g. legacy 30-day DB), extend to 90 days
+    if len(data["forecast"]) < days:
+        tx_df = repository.get_transactions_df(db)
+        scheduled_inflows = repository.get_scheduled_inflows(db)
+        rebuilt = prediction_service.forecast_cashflow(
+            tx_df,
+            horizon_days=90,
+            scheduled_inflows=scheduled_inflows or None,
+            currency="INR",
+        )
+        repository.replace_forecast(db, rebuilt)
+        data = repository.get_forecast(db, days=days) or data
+
     return ForecastResponse(**data)

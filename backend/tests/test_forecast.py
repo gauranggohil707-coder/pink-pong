@@ -31,3 +31,30 @@ def test_forecast_rejects_out_of_range_days(seeded_client: TestClient) -> None:
 
     resp_over = seeded_client.get("/forecast?days=91")
     assert resp_over.status_code == 422
+
+
+def test_forecast_backfills_60_and_90_days_from_legacy_30_day_db(
+    seeded_client: TestClient, db_session
+) -> None:
+    from sqlalchemy import delete
+    from app.database.models import ForecastPointModel
+
+    # Keep only the first 30 forecast points to simulate a legacy 30-day database
+    all_ids = [
+        row[0]
+        for row in db_session.query(ForecastPointModel.id)
+        .order_by(ForecastPointModel.date.asc())
+        .all()
+    ]
+    if len(all_ids) > 30:
+        db_session.execute(
+            delete(ForecastPointModel).where(ForecastPointModel.id.in_(all_ids[30:]))
+        )
+        db_session.commit()
+
+    for horizon in (30, 60, 90):
+        resp = seeded_client.get(f"/forecast?days={horizon}")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["horizon_days"] == horizon
+        assert len(body["forecast"]) == horizon

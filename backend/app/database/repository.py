@@ -215,6 +215,38 @@ def get_alerts(db: Session) -> list[dict]:
     ]
 
 
+def get_transactions_df(db: Session) -> pd.DataFrame:
+    """Load stored daily transactions as a DataFrame ordered by date."""
+    rows = db.execute(select(Transaction).order_by(Transaction.date.asc())).scalars().all()
+    if not rows:
+        return pd.DataFrame(columns=["date", "inflow", "outflow", "opening_balance"])
+    return pd.DataFrame(
+        [
+            {
+                "date": r.date,
+                "inflow": r.inflow,
+                "outflow": r.outflow,
+                "opening_balance": r.opening_balance,
+            }
+            for r in rows
+        ]
+    )
+
+
+def get_scheduled_inflows(db: Session) -> dict[str, float]:
+    """Aggregate expected AR collection inflows by predicted pay date for unpaid invoices."""
+    stmt = (
+        select(Prediction.expected_pay_date, Invoice.amount)
+        .join(Invoice, Invoice.invoice_id == Prediction.invoice_id)
+        .where(Invoice.paid_date.is_(None))
+    )
+    inflows: dict[str, float] = {}
+    for pay_date, amount in db.execute(stmt).all():
+        key = str(pay_date)
+        inflows[key] = inflows.get(key, 0.0) + float(amount)
+    return inflows
+
+
 def has_data(db: Session) -> bool:
     """Check whether invoices and forecast points exist in the database."""
     has_inv = db.execute(select(Invoice.invoice_id).limit(1)).first() is not None
