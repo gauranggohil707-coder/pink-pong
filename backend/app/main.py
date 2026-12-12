@@ -12,6 +12,8 @@ from app.auth import models as auth_models  # noqa: F401
 from app.auth.models import User
 from app.auth.router import router as auth_router
 from app.auth.security import hash_password, utc_now_iso
+from app.chatbot import models as chatbot_models  # noqa: F401
+from app.chatbot.router import router as chatbot_router
 from app.config import settings
 from app.database import models  # noqa: F401 - ensures ORM tables register on Base.metadata
 from app.database import repository
@@ -112,6 +114,7 @@ def create_app() -> FastAPI:
 
     application.include_router(health.router)
     application.include_router(auth_router)
+    application.include_router(chatbot_router)
     application.include_router(upload.router)
     application.include_router(forecast.router)
     application.include_router(invoices.router)

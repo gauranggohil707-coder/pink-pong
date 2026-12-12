@@ -101,3 +101,64 @@ npm run dev
 ```
 
 For ML CLI & Python API details (`predict()`, retraining via `python -m src.train`), see **[ml/INTEGRATION.md](ml/INTEGRATION.md)**.
+
+---
+
+## Authentication
+
+Pink Pong protects all financial data endpoints (`/upload`, `/forecast`, `/invoices/risk`, `/alerts`, `/api/data/load-sample`) and `/api/chat/*` with httpOnly JWT cookies and double-submit CSRF tokens (`X-CSRF-Token`).
+
+```
+Browser (credentials: include)
+   ├─▶ POST /api/auth/login or /register ──▶ sets httpOnly access_token + refresh_token + csrf_token cookies
+   ├─▶ Protected API calls ──▶ get_current_user verifies JWT & scopes DB queries by owner_id
+   └─▶ 401 expired access ──▶ POST /api/auth/refresh rotates refresh token in DB
+```
+
+### Environment Variables (`backend/.env` — see `backend/.env.example`)
+- `JWT_SECRET` — long random signing secret for HS256 JWTs
+- `ACCESS_TOKEN_MINUTES` — access token lifetime (default `15`)
+- `REFRESH_TOKEN_DAYS` — refresh token lifetime (default `7`)
+- `COOKIE_SECURE` — `false` for local HTTP development, `true` in HTTPS production
+- `FRONTEND_ORIGIN` — allowed CORS origin (default `http://localhost:5173`)
+
+### Creating the First User
+1. Start the backend (`uvicorn app.main:app --reload --port 8000`) and frontend (`npm run dev`).
+2. Visit **http://localhost:5173/signup** to register an **Owner** account (or sign in as the seeded local demo owner `demo@pinkpong.in` / `PinkPongDemo#2026`).
+3. New owners can upload CSVs on `/` or click **Load sample business data** on `/dashboard`.
+
+### Protecting a New Backend Route
+```python
+from fastapi import Depends
+from app.auth.dependencies import get_current_user, require_owner, verify_csrf
+from app.auth.models import User
+
+@router.get("/api/example")
+def read_example(current_user: User = Depends(get_current_user)):
+    ...
+
+@router.post("/api/example")
+def write_example(
+    current_user: User = Depends(require_owner),
+    _: None = Depends(verify_csrf),
+):
+    ...
+```
+
+---
+
+## AI CFO Chatbot
+
+Pink Pong AI CFO is a floating financial assistant visible when signed in. See **[CHATBOT.md](CHATBOT.md)** for full endpoint, tool, and UI block documentation.
+
+### Chatbot Environment Variables (`backend/.env`)
+- `ANTHROPIC_API_KEY` — your Anthropic API key (kept strictly server-side; deterministic keyword fallback runs when omitted)
+- `CHAT_LLM_PROVIDER` — `anthropic` (default)
+- `CHAT_MODEL` — `claude-sonnet-5-5` (default)
+- `CHAT_MAX_TOKENS` — `1024`
+- `CHAT_TIMEOUT_SECONDS` — `25`
+
+### Adding a New Financial Tool
+1. Implement a pure-Python read-only function scoped by `owner_id` inside `backend/app/chatbot/tools/financial_tools.py` returning `data_source`, `as_of_date`, `date_range`, and `data_quality`.
+2. Register its JSON schema in `TOOL_SCHEMAS` and dispatch branch in `_execute_tool` inside `backend/app/chatbot/orchestrator.py`.
+3. Optionally map its output into UI blocks in `backend/app/chatbot/blocks.py`.

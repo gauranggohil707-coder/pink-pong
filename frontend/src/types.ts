@@ -51,3 +51,50 @@ export interface User {
 export interface AuthResponse {
   user: User;
 }
+
+export type ChatBlockType =
+  | "kpi_cards"
+  | "line_chart"
+  | "bar_chart"
+  | "pie_chart"
+  | "comparison_chart"
+  | "table"
+  | "warning"
+  | "reminder_drafts";
+
+export interface UIBlock {
+  type: ChatBlockType;
+  data: Record<string, unknown>;
+}
+
+export interface ChatAction {
+  id: string;
+  label: string;
+}
+
+export interface ChatResponse {
+  session_id: string;
+  answer: string;
+  blocks: UIBlock[];
+  actions: ChatAction[];
+  data_sources: string[];
+  as_of_date?: string | null;
+  status: "ok" | "partial" | "error";
+}
+
+export interface ChatHistoryItem {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  blocks: UIBlock[];
+  actions: ChatAction[];
+  data_sources: string[];
+  as_of_date?: string | null;
+  status: "ok" | "partial" | "error";
+  created_at: string;
+}
+
+export interface ChatHistoryResponse {
+  session_id: string;
+  messages: ChatHistoryItem[];
+}

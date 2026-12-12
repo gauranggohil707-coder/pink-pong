@@ -2,6 +2,8 @@ import type {
   Alert,
   ApiErrorBody,
   AuthResponse,
+  ChatHistoryResponse,
+  ChatResponse,
   ForecastResponse,
   InvoiceRisk,
   UploadResponse,
@@ -240,4 +242,35 @@ export async function getInvoiceRisk(limit = 200): Promise<InvoiceRisk[]> {
 
 export async function getAlerts(): Promise<{ alerts: Alert[] }> {
   return requestJson<{ alerts: Alert[] }>("/alerts");
+}
+
+// AI CFO Chatbot API
+export async function sendChatMessage(
+  sessionId: string,
+  message: string,
+  signal?: AbortSignal
+): Promise<ChatResponse> {
+  return requestJson<ChatResponse>("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sessionId, message }),
+    signal,
+  });
+}
+
+export async function getChatSuggestions(): Promise<{ suggestions: string[] }> {
+  return requestJson<{ suggestions: string[] }>("/api/chat/suggestions");
+}
+
+export async function getChatHistory(sessionId: string): Promise<ChatHistoryResponse> {
+  return requestJson<ChatHistoryResponse>(
+    `/api/chat/session/${encodeURIComponent(sessionId)}`
+  );
+}
+
+export async function clearChatSession(sessionId: string): Promise<{ status: string }> {
+  return requestJson<{ status: string }>(
+    `/api/chat/session/${encodeURIComponent(sessionId)}`,
+    { method: "DELETE" }
+  );
 }

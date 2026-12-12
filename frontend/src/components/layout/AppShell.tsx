@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, LogOut, TrendingUp, User as UserIcon } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { ChatWidget } from "../chatbot/ChatWidget";
 
 interface AppShellProps {
   children: ReactNode;
@@ -136,6 +137,7 @@ export function AppShell({ children }: AppShellProps) {
       <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {children}
       </main>
+      <ChatWidget />
     </div>
   );
 }
