@@ -1,0 +1,20 @@
+[
+  {
+    "invoice_id": 2960623488.0,
+    "predicted_delay_days": 5.4,
+    "predicted_payment_date": "2020-04-15",
+    "aging_bucket": "1-15"
+  },
+  {
+    "invoice_id": 1930635649.0,
+    "predicted_delay_days": -3.05,
+    "predicted_payment_date": "2020-03-24",
+    "aging_bucket": "on_time_or_early"
+  },
+  {
+    "invoice_id": 1930659387.0,
+    "predicted_delay_days": 1.12,
+    "predicted_payment_date": "2020-04-04",
+    "aging_bucket": "1-15"
+  }
+]
