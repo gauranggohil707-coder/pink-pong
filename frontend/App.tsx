@@ -114,7 +114,7 @@ function MainApp() {
         api.getDashboard(),
         api.getDatasets(),
         api.getReminders(),
-        api.getCopilotHistory(),
+        api.getCopilotHistory().catch(() => ({ messages: [], datasetId: '' })),
       ]);
       setPayload(dash);
       setDatasets(dsRes.datasets);
@@ -177,9 +177,14 @@ function MainApp() {
       setDemoWorkspaceMode(false);
       sessionStorage.removeItem('ledgerpulse_demo_mode');
     } catch (err) {
-      setLoginError(
-        err instanceof Error ? err.message : 'Google Sign-In was cancelled or blocked.'
-      );
+      const msg = err instanceof Error ? err.message : 'Google Sign-In was cancelled or blocked.';
+      if (msg.includes('auth/unauthorized-domain')) {
+        setLoginError(
+          `Domain "${window.location.hostname}" is not authorized in Firebase Auth yet. Add "${window.location.hostname}" under Firebase Console → Authentication → Settings → Authorized domains, or use Open Demo Workspace below.`
+        );
+      } else {
+        setLoginError(msg);
+      }
     } finally {
       setLoginLoading(false);
     }
