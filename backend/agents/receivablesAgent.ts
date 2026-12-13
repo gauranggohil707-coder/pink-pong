@@ -1,6 +1,6 @@
 import { Type } from '@google/genai';
 import type { ScoredInvoice } from '../../ml/types.js';
-import { GEMINI_MODEL, getGeminiClient } from './geminiClient.js';
+import { GEMINI_MODEL, getGeminiClient, withGeminiTimeout } from './geminiClient.js';
 
 export interface GeneratedReminderEmail {
   subject: string;
@@ -65,40 +65,65 @@ Rules:
 - Request payment confirmation or remittance date and offer invoice copy support.
 - Sign off with the sender name and "Accounts Receivable Team".`;
 
-  const ai = getGeminiClient();
-  const response = await ai.models.generateContent({
-    model: GEMINI_MODEL,
-    contents: prompt,
-    config: {
-      systemInstruction:
-        'You are a senior B2B Receivables Agent drafting professional, tactful, and accurate payment reminder emails.',
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          subject: {
-            type: Type.STRING,
-            description: 'Clear, professional email subject line referencing the exact Invoice ID.',
-          },
-          body: {
-            type: Type.STRING,
-            description: 'Plain-text email body with clean paragraph breaks.',
+  try {
+    const ai = getGeminiClient();
+    const response = await withGeminiTimeout(() =>
+      ai.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+        config: {
+          systemInstruction:
+            'You are a senior B2B Receivables Agent drafting professional, tactful, and accurate payment reminder emails.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              subject: {
+                type: Type.STRING,
+                description: 'Clear, professional email subject line referencing the exact Invoice ID.',
+              },
+              body: {
+                type: Type.STRING,
+                description: 'Plain-text email body with clean paragraph breaks.',
+              },
+            },
+            required: ['subject', 'body'],
           },
         },
-        required: ['subject', 'body'],
-      },
-    },
-  });
+      })
+    );
 
-  const text = (response.text ?? '').trim();
-  const parsed = JSON.parse(text) as { subject: string; body: string };
-  if (!parsed.subject || !parsed.body) {
-    throw new Error('AI response did not include subject and body.');
+    const text = (response.text ?? '').trim();
+    const parsed = JSON.parse(text) as { subject: string; body: string };
+    if (parsed.subject && parsed.body) {
+      return {
+        subject: parsed.subject.slice(0, 240),
+        body: parsed.body.slice(0, 4000),
+        tone,
+      };
+    }
+  } catch (err) {
+    console.warn('Gemini reminder draft fallback activated:', err instanceof Error ? err.message : err);
   }
 
+  const dueStatus =
+    invoice.daysOverdue > 0
+      ? `currently ${invoice.daysOverdue} days past its due date of ${invoice.dueDate}`
+      : `scheduled for payment on ${invoice.dueDate}`;
+
   return {
-    subject: parsed.subject.slice(0, 240),
-    body: parsed.body.slice(0, 4000),
+    subject: `Payment Reminder: Invoice ${invoice.invoiceId} (${amountFormatted})`,
+    body: [
+      `Dear ${invoice.customerName} Accounts Payable Team,`,
+      '',
+      `I hope you are well. This is a courteous reminder regarding Invoice ${invoice.invoiceId} for ${amountFormatted}, which is ${dueStatus}.`,
+      '',
+      `Could you please confirm the scheduled payment or remittance date at your earliest convenience? Please reply to this email if you need a duplicate copy of the invoice or any supporting documentation.`,
+      '',
+      `Best regards,`,
+      `${senderName}`,
+      `Accounts Receivable Team`,
+    ].join('\n'),
     tone,
   };
 }

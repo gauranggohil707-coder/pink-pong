@@ -6,7 +6,7 @@ import {
 } from '../../ml/analytics.js';
 import type { Currency, RiskCategory, ScoredInvoice } from '../../ml/types.js';
 import type { ReminderRecord, StoredDatasetMeta } from '../db/database.js';
-import { GEMINI_MODEL, getGeminiClient } from './geminiClient.js';
+import { GEMINI_MODEL, getGeminiClient, withGeminiTimeout } from './geminiClient.js';
 
 export interface CopilotTable {
   title: string;
@@ -505,24 +505,31 @@ export async function answerFinancialCopilotQuestion(params: {
     verifiedFacts.cadRiskSplit = dashboard.riskSplitCAD;
   }
 
-  const ai = getGeminiClient();
-  const response = await ai.models.generateContent({
-    model: GEMINI_MODEL,
-    contents: `User question: "${question}"
+  let answer = '';
+  try {
+    const ai = getGeminiClient();
+    const response = await withGeminiTimeout(() =>
+      ai.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: `User question: "${question}"
 
 Verified Database & ML Prediction Facts (JSON):
 ${JSON.stringify(verifiedFacts, null, 2)}
 
 Write a clear, concise, CFO-grade response (3–5 sentences max) that directly answers the user's question using ONLY the exact numbers in the JSON above. Keep USD and CAD strictly separate (never combine them into a single currency total). If the question touches liquidity or cash flow, clearly note that this dataset covers receivables only (no expense or opening cash balance columns). Do not invent any figures or markdown tables since an interactive table and chart are rendered below your answer.`,
-    config: {
-      systemInstruction:
-        'You are the SME Financial Copilot for LedgerPulse. You answer strictly from real database records and ML predictions provided in context. Never fabricate numbers, never merge USD and CAD sums, and always keep explanations crisp and executive-ready.',
-    },
-  });
+        config: {
+          systemInstruction:
+            'You are the SME Financial Copilot for LedgerPulse. You answer strictly from real database records and ML predictions provided in context. Never fabricate numbers, never merge USD and CAD sums, and always keep explanations crisp and executive-ready.',
+        },
+      })
+    );
+    answer = (response.text ?? '').trim();
+  } catch (err) {
+    console.warn('Gemini Copilot fallback activated:', err instanceof Error ? err.message : err);
+  }
 
-  const answer = (response.text ?? '').trim();
   if (!answer) {
-    throw new Error('Copilot returned an empty response.');
+    answer = buildDeterministicCopilotFallback(dashboard, meta.referenceDate);
   }
 
   return {
@@ -531,4 +538,15 @@ Write a clear, concise, CFO-grade response (3–5 sentences max) that directly a
     chart,
     dataScopeNote: `Grounded in ${meta.fileName} (${meta.bestModelName}, as of ${meta.referenceDate})`,
   };
+}
+
+function buildDeterministicCopilotFallback(
+  dashboard: ReturnType<typeof computeDashboardSummary>,
+  referenceDate: string
+): string {
+  return (
+    `As of ${referenceDate}, total pending receivables stand at ${fmtMoney(dashboard.outstandingUSD, 'USD')} across ${dashboard.pendingUSDCount.toLocaleString('en-US')} USD invoices and ${fmtMoney(dashboard.outstandingCAD, 'CAD')} across ${dashboard.pendingCADCount.toLocaleString('en-US')} CAD invoices (kept strictly separate). ` +
+    `Risk-adjusted expected collections are ${fmtMoney(dashboard.expectedCollectionsUSD, 'USD')} (USD) and ${fmtMoney(dashboard.expectedCollectionsCAD, 'CAD')} (CAD), with ${dashboard.highRiskInvoicesCount.toLocaleString('en-US')} high-risk invoices (≥70% delay risk). ` +
+    `Note: This dataset covers accounts receivable only and does not include expense or opening cash balance columns. See the interactive table and chart below for the detailed breakdown.`
+  );
 }
