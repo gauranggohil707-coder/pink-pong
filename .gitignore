@@ -11,3 +11,6 @@ coverage/
 .agents/
 .vercel/
 backend/db/data/*.sqlite*
+
+.vercel
+.env*
