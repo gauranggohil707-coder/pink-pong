@@ -7,18 +7,18 @@ import {
   computeCurrencyForecast,
   computeDashboardSummary,
   evaluateReminderPolicy,
-} from '../../ml/analytics';
+} from '../../ml/analytics.js';
 import {
   inspectAndCleanDataset,
   parseCsvBuffer,
   parseUploadedDatasetBuffer,
-} from '../../ml/preprocessing';
+} from '../../ml/preprocessing.js';
 import {
   DEFAULT_MODEL_PATH,
   loadSavedModel,
   scoreInvoices,
   trainAndCompareModels,
-} from '../../ml/train';
+} from '../../ml/train.js';
 import type {
   Currency,
   ModelEvaluation,
@@ -26,7 +26,7 @@ import type {
   RiskCategory,
   ScoredInvoice,
   TrainedModelArtifact,
-} from '../../ml/types';
+} from '../../ml/types.js';
 
 export interface StoredDatasetMeta {
   datasetId: string;

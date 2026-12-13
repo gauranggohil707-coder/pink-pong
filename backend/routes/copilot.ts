@@ -1,12 +1,12 @@
 import { Router } from 'express';
-import { answerFinancialCopilotQuestion } from '../agents/financialCopilot';
+import { answerFinancialCopilotQuestion } from '../agents/financialCopilot.js';
 import {
   clearChatHistory,
   ensureUserHasDataset,
   listChatHistory,
   listReminders,
   saveChatMessage,
-} from '../db/database';
+} from '../db/database.js';
 
 const router = Router();
 

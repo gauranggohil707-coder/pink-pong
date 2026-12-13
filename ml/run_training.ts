@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { inspectAndCleanDataset, parseUploadedDatasetBuffer } from './preprocessing';
-import { DEFAULT_MODEL_PATH, trainAndCompareModels } from './train';
+import { inspectAndCleanDataset, parseUploadedDatasetBuffer } from './preprocessing.js';
+import { DEFAULT_MODEL_PATH, trainAndCompareModels } from './train.js';
 
 const datasetPath = path.resolve(
   process.cwd(),

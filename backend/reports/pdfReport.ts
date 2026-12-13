@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
-import type { AgeingReportData } from '../../ml/analytics';
-import type { Currency, ScoredInvoice } from '../../ml/types';
+import type { AgeingReportData } from '../../ml/analytics.js';
+import type { Currency, ScoredInvoice } from '../../ml/types.js';
 
 function fmt(amount: number, currency: Currency): string {
   const sym = currency === 'USD' ? '$' : 'C$';

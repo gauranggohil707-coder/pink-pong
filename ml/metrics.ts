@@ -1,4 +1,4 @@
-import type { AgeingBucket, ModelEvaluation, RiskCategory } from './types';
+import type { AgeingBucket, ModelEvaluation, RiskCategory } from './types.js';
 
 export function classifyRisk(probability: number): RiskCategory {
   const pct = probability * 100;

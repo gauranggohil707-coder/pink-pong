@@ -1,10 +1,10 @@
 import express from 'express';
-import { requireAuth } from './auth/middleware';
-import copilotRoutes from './routes/copilot';
-import dashboardRoutes from './routes/dashboard';
-import datasetRoutes from './routes/datasets';
-import reminderRoutes from './routes/reminders';
-import reportRoutes from './routes/reports';
+import { requireAuth } from './auth/middleware.js';
+import copilotRoutes from './routes/copilot.js';
+import dashboardRoutes from './routes/dashboard.js';
+import datasetRoutes from './routes/datasets.js';
+import reminderRoutes from './routes/reminders.js';
+import reportRoutes from './routes/reports.js';
 
 export function createBackendApp() {
   const app = express();

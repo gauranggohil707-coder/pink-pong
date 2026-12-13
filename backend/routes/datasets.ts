@@ -7,7 +7,7 @@ import {
   ingestDatasetForUser,
   listUserDatasets,
   setActiveDataset,
-} from '../db/database';
+} from '../db/database.js';
 
 const router = Router();
 

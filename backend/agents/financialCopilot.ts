@@ -3,10 +3,10 @@ import {
   computeCurrencyForecast,
   computeDashboardSummary,
   evaluateReminderPolicy,
-} from '../../ml/analytics';
-import type { Currency, RiskCategory, ScoredInvoice } from '../../ml/types';
-import type { ReminderRecord, StoredDatasetMeta } from '../db/database';
-import { GEMINI_MODEL, getGeminiClient } from './geminiClient';
+} from '../../ml/analytics.js';
+import type { Currency, RiskCategory, ScoredInvoice } from '../../ml/types.js';
+import type { ReminderRecord, StoredDatasetMeta } from '../db/database.js';
+import { GEMINI_MODEL, getGeminiClient } from './geminiClient.js';
 
 export interface CopilotTable {
   title: string;

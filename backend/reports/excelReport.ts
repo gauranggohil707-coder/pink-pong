@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
-import type { AgeingReportData } from '../../ml/analytics';
-import type { ScoredInvoice } from '../../ml/types';
+import type { AgeingReportData } from '../../ml/analytics.js';
+import type { ScoredInvoice } from '../../ml/types.js';
 
 const NAVY = '0F172A';
 const TEAL = '0D9488';

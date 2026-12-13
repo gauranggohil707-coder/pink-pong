@@ -3,7 +3,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
-import { createBackendApp } from './app';
+import { createBackendApp } from './app.js';
 
 const PORT = 3000;
 

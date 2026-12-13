@@ -1,6 +1,6 @@
 import { Type } from '@google/genai';
-import type { ScoredInvoice } from '../../ml/types';
-import { GEMINI_MODEL, getGeminiClient } from './geminiClient';
+import type { ScoredInvoice } from '../../ml/types.js';
+import { GEMINI_MODEL, getGeminiClient } from './geminiClient.js';
 
 export interface GeneratedReminderEmail {
   subject: string;

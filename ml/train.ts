@@ -6,16 +6,16 @@ import {
   trainGradientBoosting,
   trainLogisticRegression,
   trainRandomForest,
-} from './classifiers';
-import { classifyAgeingBucket, classifyRisk, evaluatePredictions } from './metrics';
-import { addDays, buildFeatureStats, diffDays, extractScaledFeatures } from './preprocessing';
+} from './classifiers.js';
+import { classifyAgeingBucket, classifyRisk, evaluatePredictions } from './metrics.js';
+import { addDays, buildFeatureStats, diffDays, extractScaledFeatures } from './preprocessing.js';
 import type {
   CleanedInvoice,
   ModelEvaluation,
   ScoredInvoice,
   SerializedClassifier,
   TrainedModelArtifact,
-} from './types';
+} from './types.js';
 
 export const SAVED_MODELS_DIR = path.resolve(
   process.cwd(),

@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { getAnalyticsBundle } from '../db/database';
-import { generateAgeingExcelBuffer } from '../reports/excelReport';
-import { generateAgeingPdfBuffer } from '../reports/pdfReport';
+import { getAnalyticsBundle } from '../db/database.js';
+import { generateAgeingExcelBuffer } from '../reports/excelReport.js';
+import { generateAgeingPdfBuffer } from '../reports/pdfReport.js';
 
 const router = Router();
 

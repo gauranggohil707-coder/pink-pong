@@ -1,10 +1,10 @@
-import { addDays, diffDays } from './preprocessing';
+import { addDays, diffDays } from './preprocessing.js';
 import type {
   AgeingBucket,
   Currency,
   RiskCategory,
   ScoredInvoice,
-} from './types';
+} from './types.js';
 
 export interface DashboardSummary {
   referenceDate: string;

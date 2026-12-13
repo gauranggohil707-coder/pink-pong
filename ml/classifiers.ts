@@ -4,7 +4,7 @@ import type {
   SerializedGBDTModel,
   SerializedLogisticModel,
   SerializedRandomForestModel,
-} from './types';
+} from './types.js';
 
 function sigmoid(z: number): number {
   if (z >= 0) {

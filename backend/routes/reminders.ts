@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { evaluateReminderPolicy } from '../../ml/analytics';
+import { evaluateReminderPolicy } from '../../ml/analytics.js';
 import {
   generatePersonalizedReminderEmail,
   sendEmailViaGmailApi,
-} from '../agents/receivablesAgent';
+} from '../agents/receivablesAgent.js';
 import {
   autoScheduleRemindersForDataset,
   createReminder,
@@ -12,7 +12,7 @@ import {
   getReminderById,
   listReminders,
   updateReminder,
-} from '../db/database';
+} from '../db/database.js';
 
 const router = Router();
 

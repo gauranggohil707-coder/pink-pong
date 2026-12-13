@@ -8,15 +8,15 @@ import {
   parseCsvBuffer,
   parseFlexibleDate,
   parseUploadedDatasetBuffer,
-} from './preprocessing';
-import { classifyAgeingBucket, classifyRisk, computeRocAuc, evaluatePredictions } from './metrics';
-import { scoreInvoices, trainAndCompareModels } from './train';
+} from './preprocessing.js';
+import { classifyAgeingBucket, classifyRisk, computeRocAuc, evaluatePredictions } from './metrics.js';
+import { scoreInvoices, trainAndCompareModels } from './train.js';
 import {
   computeAgeingReport,
   computeCurrencyForecast,
   computeDashboardSummary,
   evaluateReminderPolicy,
-} from './analytics';
+} from './analytics.js';
 
 test('parseFlexibleDate handles YYYYMMDD.0, ISO timestamps, and Excel serials', () => {
   assert.equal(parseFlexibleDate('20200210.0'), '2020-02-10');

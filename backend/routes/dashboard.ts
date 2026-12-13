@@ -1,11 +1,11 @@
 import { Router } from 'express';
-import { evaluateReminderPolicy } from '../../ml/analytics';
+import { evaluateReminderPolicy } from '../../ml/analytics.js';
 import {
   ensureUserHasDataset,
   findActiveReminderForInvoice,
   getAnalyticsBundle,
   listReminders,
-} from '../db/database';
+} from '../db/database.js';
 
 const router = Router();
 
